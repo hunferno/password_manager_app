@@ -13,6 +13,23 @@ import { modalStyles } from "../../styles/app/modalStyles";
 import { COLORS } from "../../assets/COLORS";
 import { createTextFromLetter } from "../../lib/services/createTextFromLetter";
 import type { FormikProps } from "formik";
+import {
+  generatePassword as generatePasswordValue,
+  getPasswordStrength,
+  type PasswordStrength,
+} from "../../lib/utils/passwordGenerator";
+
+const STRENGTH_COLORS: Record<PasswordStrength, string> = {
+  weak: COLORS.failure,
+  good: COLORS.warning,
+  strong: COLORS.success,
+};
+
+const STRENGTH_TEXTS: Record<PasswordStrength, string> = {
+  weak: "Pas mal, mais on peut faire mieux.",
+  good: "Voila un bon mot de passe en béton.",
+  strong: "On ne peut pas faire plus robuste.",
+};
 
 type FormWithPassword = { password: string; [key: string]: unknown };
 
@@ -34,50 +51,18 @@ const AddPasswordGeneratorModal = ({
   const [isSymbols, setIsSymbols] = useState(true);
 
   const generatePassword = () => {
-    let result = "";
-
-    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    const numbers = "0123456789";
-    const symbols = "!@#$%&_?-";
-
-    let characters = "";
-
-    if (isLetters) {
-      characters += letters;
-    }
-    if (isNumbers) {
-      characters += numbers;
-    }
-    if (isSymbols) {
-      characters += symbols;
-    }
-
-    for (let i = 0; i < passwordLength; i++) {
-      result += characters.charAt(
-        Math.floor(Math.random() * characters.length)
-      );
-    }
-
-    setPassword(result);
+    setPassword(
+      generatePasswordValue({
+        length: passwordLength,
+        letters: isLetters,
+        numbers: isNumbers,
+        symbols: isSymbols,
+      })
+    );
   };
-  const generateBorderBottomColor = () => {
-    if (password.length <= 9) {
-      return COLORS.failure;
-    } else if (password.length <= 13) {
-      return COLORS.warning;
-    } else if (password.length > 13) {
-      return COLORS.success;
-    }
-  };
-  const generateSecurityText = () => {
-    if (password.length <= 9) {
-      return "Pas mal, mais on peut faire mieux.";
-    } else if (password.length <= 13) {
-      return "Voila un bon mot de passe en béton.";
-    } else if (password.length > 13) {
-      return "On ne peut pas faire plus robuste.";
-    }
-  };
+  const strength = getPasswordStrength(password);
+  const generateBorderBottomColor = () => STRENGTH_COLORS[strength];
+  const generateSecurityText = () => STRENGTH_TEXTS[strength];
   const handleUseGeneratePassword = () => {
     formRef.current?.setFieldValue("password", password);
     setModalVisible(false);

@@ -40,3 +40,6 @@ config/.env*
 # Dossiers natifs générés par expo prebuild (CNG)
 /ios
 /android
+
+# Couverture de tests
+coverage/

@@ -63,7 +63,11 @@ const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
         isBiometricSet &&
         isBioConnexionActive &&
         authState?.token != null && (
-          <Pressable onPress={() => bioConnexion()}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Déverrouiller avec la biométrie"
+            onPress={() => bioConnexion()}
+          >
             <FontAwesome5 name="fingerprint" size={45} color={COLORS.gold} />
           </Pressable>
         )}

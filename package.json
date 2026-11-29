@@ -11,7 +11,11 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:ci": "jest --ci --coverage"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.2.3",
@@ -22,6 +26,7 @@
     "@react-navigation/material-top-tabs": "^7.8.2",
     "@react-navigation/native": "^7.5.2",
     "@react-navigation/native-stack": "^7.21.1",
+    "@types/jest": "30.0.0",
     "axios": "^1.6.0",
     "expo": "~58.0.26",
     "expo-build-properties": "~58.0.12",
@@ -36,6 +41,8 @@
     "expo-status-bar": "~58.0.5",
     "expo-updates": "~58.0.22",
     "formik": "^2.4.5",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.16",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
@@ -50,7 +57,9 @@
   },
   "devDependencies": {
     "@babel/core": "^7.24.0",
+    "@testing-library/react-native": "^14.1.0",
     "@types/react": "~19.3.0",
+    "axios-mock-adapter": "^2.1.0",
     "babel-preset-expo": "~58.0.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
@@ -58,5 +67,54 @@
     "prettier": "^3.10.1",
     "typescript": "~6.0.3"
   },
-  "private": true
+  "private": true,
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "<rootDir>/__tests__/**/*.test.ts?(x)"
+    ],
+    "collectCoverageFrom": [
+      "config/**/*.ts",
+      "context/**/*.tsx",
+      "lib/**/*.ts?(x)",
+      "hooks/**/*.ts",
+      "models/**/*.ts",
+      "components/**/*.tsx",
+      "screens/**/*.tsx",
+      "!**/*.d.ts"
+    ],
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@gorhom/.*|react-native-.*)"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest/setup.ts"
+    ],
+    "moduleDirectories": [
+      "node_modules",
+      "<rootDir>/node_modules/expo/node_modules"
+    ],
+    "coverageThreshold": {
+      "./config/": {
+        "lines": 80,
+        "branches": 60
+      },
+      "./context/": {
+        "lines": 80,
+        "branches": 80
+      },
+      "./hooks/": {
+        "lines": 90
+      },
+      "./lib/": {
+        "lines": 90
+      },
+      "./models/": {
+        "lines": 90
+      },
+      "./components/auth/": {
+        "lines": 85,
+        "branches": 80
+      }
+    }
+  }
 }

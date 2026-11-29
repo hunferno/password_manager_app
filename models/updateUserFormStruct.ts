@@ -1,14 +1,15 @@
 import * as Yup from "yup";
+import {
+  STRONG_PASSWORD_MESSAGE,
+  STRONG_PASSWORD_REGEX,
+} from "../lib/validation/passwordRules";
 
 const updateUserFormStructSchema = Yup.object().shape({
   oldPassword: Yup.string()
     .min(4, "Au minimum 4 caractères")
     .required("Champ obligatoire"),
   newPassword: Yup.string()
-    .matches(
-      /^(?=.*[0-9])(?=.*[a-zA-Z])(?=.*[*!$#-_@]).{8,}$/,
-      "Au minimum 8 caractères | 1 lettre | 1 chiffre | 1 caractère spécial"
-    )
+    .matches(STRONG_PASSWORD_REGEX, STRONG_PASSWORD_MESSAGE)
     .required("Champ obligatoire"),
   confirmNewPassword: Yup.string()
     .oneOf(
