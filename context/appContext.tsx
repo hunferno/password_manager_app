@@ -130,7 +130,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       const result = await axiosGetAPI(
-        `/identification/search/${search}`,
+        `/identification/search/${encodeURIComponent(search)}`,
         token
       );
       return result;
@@ -253,7 +253,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
 
     try {
-      const result = await axiosGetAPI(`/securetext/search/${search}`, token);
+      const result = await axiosGetAPI(`/securetext/search/${encodeURIComponent(search)}`, token);
       return result;
     } catch (error) {
       return buildApiError(error);

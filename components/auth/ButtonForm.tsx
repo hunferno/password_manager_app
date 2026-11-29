@@ -18,6 +18,8 @@ export default function ButtonForm({
   return (
     <>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !!disableButton }}
         disabled={disableButton}
         onPress={action}
         style={[authStyles.button, { backgroundColor: disableButton? COLORS.grey : bgColor }]}

@@ -1,0 +1,112 @@
+import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import ForgotPasswordEmailForm from "../../../components/auth/ForgotPasswordEmailForm";
+import ForgotPasswordForm from "../../../components/auth/ForgotPasswordForm";
+import { AuthContext } from "../../../context/authContext";
+import { createAuthValue, createNavigation } from "../../test-utils/auth";
+
+describe("ForgotPasswordEmailForm", () => {
+  const setup = async (overrides = {}) => {
+    const auth = createAuthValue(overrides);
+    const navigation = createNavigation();
+    const user = userEvent.setup();
+    await render(
+      <AuthContext.Provider value={auth}>
+        <ForgotPasswordEmailForm navigation={navigation} />
+      </AuthContext.Provider>
+    );
+    return { auth, navigation, user };
+  };
+
+  it("envoie le code puis ouvre l'écran de vérification", async () => {
+    const { auth, navigation, user } = await setup();
+
+    await user.type(screen.getByPlaceholderText("Email"), "a@b.fr");
+    await user.press(screen.getByText("ENVOYER"));
+
+    await waitFor(() =>
+      expect(navigation.navigate).toHaveBeenCalledWith("VerificationCode", {
+        email: "a@b.fr",
+        destination: "forgotPassword",
+      })
+    );
+    expect(auth.onResendVerificationCode).toHaveBeenCalledWith("a@b.fr");
+  });
+
+  it("affiche l'erreur de l'API", async () => {
+    const { navigation, user } = await setup({
+      onResendVerificationCode: jest.fn(async () => ({ error: true, message: "Email inconnu" })),
+    });
+
+    await user.type(screen.getByPlaceholderText("Email"), "a@b.fr");
+    await user.press(screen.getByText("ENVOYER"));
+
+    expect(await screen.findByText("Email inconnu")).toBeOnTheScreen();
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("ForgotPasswordForm", () => {
+  const setup = async (overrides = {}, email: string | undefined = "a@b.fr") => {
+    const auth = createAuthValue(overrides);
+    const setStep = jest.fn();
+    const setSuccess = jest.fn();
+    const user = userEvent.setup();
+    await render(
+      <AuthContext.Provider value={auth}>
+        <ForgotPasswordForm
+          navigation={createNavigation()}
+          email={email}
+          setForgetPswStep={setStep}
+          setForgotPasswordMsgSuccess={setSuccess}
+        />
+      </AuthContext.Provider>
+    );
+    return { auth, setStep, setSuccess, user };
+  };
+
+  const fill = async (user: ReturnType<typeof userEvent.setup>, pwd: string, confirm: string) => {
+    await user.type(screen.getByPlaceholderText("Mot de passe Maitre"), pwd);
+    await user.type(screen.getByPlaceholderText("Confirmer le mot de passe"), confirm);
+    await user.press(screen.getByText("ENVOYER"));
+  };
+
+  it("réinitialise le mot de passe et passe à l'étape de succès", async () => {
+    const { auth, setStep, setSuccess, user } = await setup({
+      onResetPassword: jest.fn(async () => ({ message: "Mot de passe modifié" })),
+    });
+
+    await fill(user, "Secret12!", "Secret12!");
+
+    await waitFor(() => expect(setStep).toHaveBeenCalledWith(3));
+    expect(auth.onResetPassword).toHaveBeenCalledWith("a@b.fr", "Secret12!");
+    expect(setSuccess).toHaveBeenCalledWith("Mot de passe modifié");
+  });
+
+  it("refuse des mots de passe différents", async () => {
+    const { auth, user } = await setup();
+
+    await fill(user, "Secret12!", "Secret12?");
+
+    expect(await screen.findByText("Les mots de passe doivent être identiques")).toBeOnTheScreen();
+    expect(auth.onResetPassword).not.toHaveBeenCalled();
+  });
+
+  it("affiche l'erreur de l'API", async () => {
+    const { setStep, user } = await setup({
+      onResetPassword: jest.fn(async () => ({ error: true, message: "Erreur serveur" })),
+    });
+
+    await fill(user, "Secret12!", "Secret12!");
+
+    expect(await screen.findByText("Erreur serveur")).toBeOnTheScreen();
+    expect(setStep).not.toHaveBeenCalled();
+  });
+
+  it("ne fait rien sans email", async () => {
+    const { auth, user } = await setup({}, "");
+
+    await fill(user, "Secret12!", "Secret12!");
+
+    await waitFor(() => expect(auth.onResetPassword).not.toHaveBeenCalled());
+  });
+});

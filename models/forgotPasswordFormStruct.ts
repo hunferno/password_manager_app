@@ -1,11 +1,12 @@
 import * as Yup from "yup";
+import {
+  STRONG_PASSWORD_MESSAGE,
+  STRONG_PASSWORD_REGEX,
+} from "../lib/validation/passwordRules";
 
 const forgotPasswordFormStructSchema = Yup.object().shape({
   password: Yup.string()
-    .matches(
-      /^(?=.*[0-9])(?=.*[a-zA-Z])(?=.*[*!$#-_@]).{8,}$/,
-      "Au minimum 8 caractères | 1 lettre | 1 chiffre | 1 caractère spécial"
-    )
+    .matches(STRONG_PASSWORD_REGEX, STRONG_PASSWORD_MESSAGE)
     .required("Champ obligatoire"),
   confirmPassword: Yup.string()
     .oneOf([Yup.ref("password")], "Les mots de passe doivent être identiques")
