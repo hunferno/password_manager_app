@@ -8,5 +8,5 @@
 export const STRONG_PASSWORD_REGEX =
   /^(?=.*[0-9])(?=.*[a-zA-Z])(?=.*[*!$#\-_@]).{8,}$/;
 
-export const STRONG_PASSWORD_MESSAGE =
-  "Au minimum 8 caractères | 1 lettre | 1 chiffre | 1 caractère spécial";
+/** Clé de traduction du message (à afficher via translateMessage). */
+export const STRONG_PASSWORD_MESSAGE = "validation:password.strong";

@@ -7,18 +7,20 @@ export type ChipProps = {
   label: string;
   selected?: boolean;
   count?: number;
+  /** Libellé lu par le lecteur d'écran, si différent du texte affiché. */
+  accessibilityLabel?: string;
   onPress?: () => void;
   testID?: string;
 };
 
-export function Chip({ label, selected = false, count, onPress, testID }: ChipProps) {
+export function Chip({ label, selected = false, count, onPress, testID, accessibilityLabel }: ChipProps) {
   const { colors, radius, spacing } = useTheme();
   const text = count === undefined ? label : `${label} · ${count}`;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={text}
+      accessibilityLabel={accessibilityLabel ?? text}
       accessibilityState={{ selected }}
       onPress={() => {
         haptics.selection();

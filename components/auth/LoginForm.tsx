@@ -1,9 +1,11 @@
 import { Formik } from "formik";
 import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { loginFormStruct, loginStep1Schema } from "../../models/loginFormStruct";
 import { AuthContext } from "../../context/authContext";
+import { translateMessage } from "../../i18n";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
 import { useTheme } from "../../theme";
 import toaster from "../toaster";
@@ -21,6 +23,7 @@ type LoginFormProps = {
 const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
   const { onLogin, isEmailExistsInDB, onResendVerificationCode } = useContext(AuthContext);
   const { spacing } = useTheme();
+  const { t } = useTranslation(["auth", "common"]);
 
   const [email, setEmail] = useState("");
   const [loginMsgErr, setLoginMsgErr] = useState("");
@@ -36,7 +39,7 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
     if (isApiError(result)) {
       setLoginMsgErr(result.message);
     } else {
-      toaster("success", "Code renvoyé", "Vérifiez votre boîte mail");
+      toaster("success", t("login.codeResentToast.title"), t("login.codeResentToast.message"));
     }
   };
 
@@ -63,7 +66,7 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
             setLoginStep(2);
           } else {
             setShowPendingVerification(false);
-            setLoginMsgErr("Email non reconnu");
+            setLoginMsgErr(t("login.emailNotFound"));
           }
           return;
         }
@@ -92,7 +95,7 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
           actions={
             <>
               <Button
-                title={loginStep < 2 ? "Continuer" : "Se connecter"}
+                title={loginStep < 2 ? t("common:actions.continue") : t("shared.signIn")}
                 size="lg"
                 fullWidth
                 loading={isSubmitting}
@@ -100,10 +103,10 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
               />
               <View style={[styles.row, { gap: spacing.xs }]}>
                 <AppText variant="callout" color="textSecondary">
-                  Pas encore de compte ?
+                  {t("login.noAccount")}
                 </AppText>
                 <Button
-                  title="Créer un compte"
+                  title={t("shared.createAccount")}
                   variant="ghost"
                   onPress={() => navigation.navigate("Register", undefined, { pop: true })}
                 />
@@ -115,15 +118,14 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
 
           {showPendingVerification && email.trim() ? (
             <Card style={{ gap: spacing.sm }}>
-              <AppText variant="headline">Compte en attente de vérification</AppText>
+              <AppText variant="headline">{t("login.pending.title")}</AppText>
               {loginStep === 2 && (
                 <AppText variant="callout" color="textSecondary">
-                  Vous vous souvenez de votre mot de passe ? Saisissez-le ci-dessous puis
-                  appuyez sur « Se connecter ».
+                  {t("login.pending.hint")}
                 </AppText>
               )}
               <Button
-                title={resendLoading ? "Envoi en cours…" : "Renvoyer le code par email"}
+                title={resendLoading ? t("shared.sending") : t("login.pending.resend")}
                 variant="ghost"
                 icon="mail-outline"
                 disabled={resendLoading}
@@ -131,7 +133,7 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
                 style={styles.alignStart}
               />
               <Button
-                title="J'ai reçu le code, vérifier mon compte"
+                title={t("login.pending.haveCode")}
                 variant="ghost"
                 icon="shield-checkmark-outline"
                 onPress={goToVerificationScreen}
@@ -142,8 +144,8 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
 
           {loginStep === 1 && (
             <TextField
-              label="Email"
-              placeholder="vous@exemple.fr"
+              label={t("shared.email")}
+              placeholder={t("shared.emailPlaceholder")}
               icon="mail-outline"
               autoCapitalize="none"
               autoCorrect={false}
@@ -160,13 +162,13 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
                 setShowPendingVerification(false);
               }}
               onSubmitEditing={() => handleSubmit()}
-              error={(touched.email || submitCount > 0) && errors.email}
+              error={(touched.email || submitCount > 0) && translateMessage(errors.email)}
             />
           )}
 
           {loginStep === 2 && (
             <TextField
-              label="Mot de passe maître"
+              label={t("shared.masterPassword")}
               icon="lock-closed-outline"
               secureToggle
               autoCapitalize="none"
@@ -181,12 +183,12 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
                 setLoginMsgErr("");
               }}
               onSubmitEditing={() => handleSubmit()}
-              error={(touched.password || submitCount > 0) && errors.password}
+              error={(touched.password || submitCount > 0) && translateMessage(errors.password)}
             />
           )}
 
           <Button
-            title="Mot de passe oublié ?"
+            title={t("login.forgotPassword")}
             variant="ghost"
             onPress={() => navigation.navigate({ name: "ForgotPassword", params: {} })}
             style={styles.alignStart}

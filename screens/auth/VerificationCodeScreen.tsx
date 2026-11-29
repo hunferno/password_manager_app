@@ -1,4 +1,5 @@
 import { useContext, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AuthBanner } from "../../components/auth/AuthBanner";
@@ -21,6 +22,7 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
   const { email, destination } = route.params;
   const { onResendVerificationCode, onVerificationCode } = useContext(AuthContext);
   const { colors, radius, spacing, typography } = useTheme();
+  const { t } = useTranslation("auth");
 
   const inputRef = useRef<TextInputInstance>(null);
   const [code, setCode] = useState("");
@@ -44,7 +46,11 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
 
     // Code valide : navigation selon la destination
     if (destination === "login") {
-      toaster("success", "Inscription", "Vous êtes maintenant inscrit");
+      toaster(
+        "success",
+        t("verification.registeredToast.title"),
+        t("verification.registeredToast.message")
+      );
       navigation.navigate("Login", { justVerified: true }, { pop: true });
     } else if (destination === "forgotPassword") {
       navigation.replace("ForgotPassword", {
@@ -64,7 +70,7 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
       return;
     }
 
-    toaster("success", "Code renvoyé", "Code renvoyé avec succès");
+    toaster("success", t("verification.resentToast.title"), t("verification.resentToast.message"));
   };
 
   // Case active : la prochaine à remplir (la dernière si le code est complet).
@@ -72,11 +78,11 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
 
   return (
     <AuthLayout
-      title="Vérifiez votre email"
+      title={t("verification.title")}
       subtitle={
         destination === "login"
-          ? `Dernière étape : entrez le code à ${CODE_LENGTH} chiffres envoyé à ${email}.`
-          : `Entrez le code à ${CODE_LENGTH} chiffres envoyé à ${email}.`
+          ? t("verification.subtitleRegister", { length: CODE_LENGTH, email })
+          : t("verification.subtitle", { length: CODE_LENGTH, email })
       }
       onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
     >
@@ -84,7 +90,7 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
         actions={
           <>
             <Button
-              title="Vérifier"
+              title={t("verification.verify")}
               size="lg"
               fullWidth
               loading={submitting}
@@ -93,10 +99,10 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
             />
             <View style={[styles.row, { gap: spacing.xs }]}>
               <AppText variant="callout" color="textSecondary">
-                Vous n'avez pas reçu de code ?
+                {t("verification.noCode")}
               </AppText>
               <Button
-                title={resending ? "Envoi en cours…" : "Renvoyer le code"}
+                title={resending ? t("shared.sending") : t("verification.resend")}
                 variant="ghost"
                 disabled={resending}
                 onPress={resendVerificationCode}
@@ -154,12 +160,12 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
             autoFocus
             caretHidden
             selectionColor="transparent"
-            accessibilityLabel="Code de vérification"
-            accessibilityHint={`${code.length} chiffres saisis sur ${CODE_LENGTH}`}
+            accessibilityLabel={t("verification.inputLabel")}
+            accessibilityHint={t("verification.inputHint", { typed: code.length, total: CODE_LENGTH })}
             style={styles.hiddenInput}
           />
           <AppText variant="caption" color="textMuted" align="center">
-            Ce code est valable {CODE_VALIDITY_MINUTES} minutes.
+            {t("verification.validity", { minutes: CODE_VALIDITY_MINUTES })}
           </AppText>
         </Pressable>
       </AuthForm>

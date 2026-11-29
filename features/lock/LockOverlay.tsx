@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { AppText, Button } from "../../components/ui";
 import { useTheme } from "../../theme";
@@ -12,6 +13,7 @@ import { useLock } from "./LockContext";
 export function LockOverlay() {
   const { locked, obscured, unlock } = useLock();
   const { colors, spacing, radius } = useTheme();
+  const { t } = useTranslation("lock");
   const prompted = useRef(false);
 
   useEffect(() => {
@@ -50,9 +52,9 @@ export function LockOverlay() {
       {locked && (
         <>
           <AppText variant="callout" color="textSecondary" align="center">
-            Votre coffre est verrouillé.
+            {t("locked")}
           </AppText>
-          <Button title="Déverrouiller" icon="finger-print" onPress={() => void unlock()} />
+          <Button title={t("unlock")} icon="finger-print" onPress={() => void unlock()} />
         </>
       )}
     </View>

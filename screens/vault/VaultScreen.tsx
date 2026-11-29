@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -31,15 +32,11 @@ import { useTheme } from "../../theme";
 
 type Props = NativeStackScreenProps<VaultStackParamList, "VaultHome">;
 
-const FILTERS: { key: VaultFilter; label: string }[] = [
-  { key: "all", label: "Tout" },
-  { key: "logins", label: "Identifiants" },
-  { key: "notes", label: "Notes" },
-  { key: "favorites", label: "Favoris" },
-];
+const FILTERS: VaultFilter[] = ["all", "logins", "notes", "favorites"];
 
 export default function VaultScreen({ navigation }: Props) {
   const { colors, spacing, radius } = useTheme();
+  const { t } = useTranslation(["vault", "common"]);
   const { items, loading, refreshing, error, refresh, deleteItem, toggleFavorite } = useVault();
   const copy = useCopy();
   const [query, setQuery] = useState("");
@@ -61,17 +58,17 @@ export default function VaultScreen({ navigation }: Props) {
   const confirmDelete = (item: VaultItem, swipeable?: SwipeableMethods) => {
     haptics.warning();
     Alert.alert(
-      `Supprimer « ${itemTitle(item)} » ?`,
-      "Cette action est définitive.",
+      t("delete.title", { name: itemTitle(item) }),
+      t("delete.message"),
       [
-        { text: "Annuler", style: "cancel", onPress: () => swipeable?.close() },
+        { text: t("common:actions.cancel"), style: "cancel", onPress: () => swipeable?.close() },
         {
-          text: "Supprimer",
+          text: t("common:actions.delete"),
           style: "destructive",
           onPress: async () => {
             const result = await deleteItem(item);
-            if (result.ok) toaster("success", "Supprimé", `« ${itemTitle(item)} » a été supprimé.`);
-            else toaster("error", "Suppression impossible", result.message);
+            if (result.ok) toaster("success", t("delete.successTitle"), t("delete.successMessage", { name: itemTitle(item) }));
+            else toaster("error", t("delete.errorTitle"), result.message);
           },
         },
       ]
@@ -93,7 +90,7 @@ export default function VaultScreen({ navigation }: Props) {
         <View style={[styles.swipeActions, { backgroundColor: colors.surface }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={item.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+            accessibilityLabel={item.favorite ? t("favorites.remove") : t("favorites.add")}
             onPress={() => {
               methods.close();
               void toggleFavorite(item);
@@ -104,7 +101,7 @@ export default function VaultScreen({ navigation }: Props) {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Supprimer"
+            accessibilityLabel={t("common:actions.delete")}
             onPress={() => confirmDelete(item, methods)}
             style={[styles.swipeButton, { backgroundColor: colors.danger }]}
           >
@@ -117,8 +114,8 @@ export default function VaultScreen({ navigation }: Props) {
         <ListItem
           testID={`vault-item-${item.kind}-${item.id}`}
           title={itemTitle(item)}
-          subtitle={item.kind === "login" ? item.username || item.url : "Note sécurisée"}
-          accessibilityHint="Ouvre la fiche. Glissez vers la gauche pour plus d'actions."
+          subtitle={item.kind === "login" ? item.username || item.url : t("secureNote")}
+          accessibilityHint={t("home.itemHint")}
           leading={
             <View>
               <Avatar name={itemTitle(item)} />
@@ -134,8 +131,8 @@ export default function VaultScreen({ navigation }: Props) {
             item.kind === "login" ? (
               <IconButton
                 icon="copy-outline"
-                accessibilityLabel={`Copier le mot de passe de ${item.name}`}
-                onPress={() => void copy(item.password, "Mot de passe")}
+                accessibilityLabel={t("home.copyPasswordOf", { name: item.name })}
+                onPress={() => void copy(item.password, t("detail.fields.password"))}
               />
             ) : (
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -148,23 +145,23 @@ export default function VaultScreen({ navigation }: Props) {
 
   return (
     <Screen
-      title="Coffre"
+      title={t("home.title")}
       right={
         <IconButton
           icon="add"
           size={26}
           variant="soft"
           color="primary"
-          accessibilityLabel="Ajouter un élément"
+          accessibilityLabel={t("home.add")}
           onPress={() => setAddMenuOpen(true)}
         />
       }
     >
       <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
         <TextField
-          label="Rechercher"
+          label={t("home.search.label")}
           icon="search"
-          placeholder="Github, Netflix, wifi…"
+          placeholder={t("home.search.placeholder")}
           value={query}
           onChangeText={setQuery}
           autoCapitalize="none"
@@ -173,10 +170,10 @@ export default function VaultScreen({ navigation }: Props) {
           clearButtonMode="while-editing"
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
-          {FILTERS.map(({ key, label }) => (
+          {FILTERS.map((key) => (
             <Chip
               key={key}
-              label={label}
+              label={t(`home.filters.${key}`)}
               count={counts[key]}
               selected={filter === key}
               onPress={() => setFilter(key)}
@@ -205,22 +202,22 @@ export default function VaultScreen({ navigation }: Props) {
             error ? (
               <EmptyState
                 icon="cloud-offline-outline"
-                title="Impossible de charger le coffre"
+                title={t("home.loadError")}
                 description={error}
-                action={{ label: "Réessayer", onPress: () => void refresh() }}
+                action={{ label: t("common:actions.retry"), onPress: () => void refresh() }}
               />
             ) : items.length === 0 ? (
               <EmptyState
                 icon="key-outline"
-                title="Ajoutez votre premier identifiant"
-                description="Vos mots de passe et notes sont chiffrés et disponibles sur tous vos appareils."
-                action={{ label: "Ajouter un identifiant", onPress: () => openAdd("login") }}
+                title={t("home.empty.title")}
+                description={t("home.empty.description")}
+                action={{ label: t("home.empty.action"), onPress: () => openAdd("login") }}
               />
             ) : (
               <EmptyState
                 icon="search-outline"
-                title="Aucun résultat"
-                description={query ? `Rien ne correspond à « ${query} ».` : "Aucun élément dans ce filtre."}
+                title={t("home.noResults.title")}
+                description={query ? t("home.noResults.query", { query }) : t("home.noResults.filter")}
               />
             )
           }
@@ -229,7 +226,7 @@ export default function VaultScreen({ navigation }: Props) {
 
       <Modal visible={addMenuOpen} transparent animationType="fade" onRequestClose={() => setAddMenuOpen(false)}>
         <Pressable
-          accessibilityLabel="Fermer"
+          accessibilityLabel={t("common:actions.close")}
           style={[styles.backdrop, { backgroundColor: colors.overlay }]}
           onPress={() => setAddMenuOpen(false)}
         >
@@ -240,17 +237,17 @@ export default function VaultScreen({ navigation }: Props) {
             ]}
           >
             <AppText variant="caption" color="textMuted" style={{ padding: spacing.md }}>
-              AJOUTER
+              {t("home.addMenu.title")}
             </AppText>
             <ListItem
-              title="Identifiant"
-              subtitle="Site, application, compte"
+              title={t("home.addMenu.login.title")}
+              subtitle={t("home.addMenu.login.subtitle")}
               leading={<Ionicons name="key-outline" size={22} color={colors.primary} />}
               onPress={() => openAdd("login")}
             />
             <ListItem
-              title="Note sécurisée"
-              subtitle="Code wifi, carte, texte libre"
+              title={t("home.addMenu.note.title")}
+              subtitle={t("home.addMenu.note.subtitle")}
               leading={<Ionicons name="document-text-outline" size={22} color={colors.primary} />}
               onPress={() => openAdd("note")}
               divider={false}

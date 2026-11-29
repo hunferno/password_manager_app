@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { type ComponentProps, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { AppText, Avatar, Card, EmptyState, ListItem, Skeleton } from "../../components/ui";
@@ -26,6 +27,7 @@ function Stat({ value, label, color, icon }: { value: number; label: string; col
 
 export default function HealthScreen() {
   const { colors, spacing } = useTheme();
+  const { t } = useTranslation("health");
   const navigation = useNavigation<BottomTabNavigationProp<AppTabParamList>>();
   const { items, loading, refreshing, refresh } = useVault();
 
@@ -53,7 +55,7 @@ export default function HealthScreen() {
   );
 
   return (
-    <Screen title="Santé">
+    <Screen title={t("title")}>
       <ScrollView
         contentContainerStyle={{ padding: spacing.lg, paddingTop: 0, gap: spacing.lg, paddingBottom: spacing.xxxl }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
@@ -66,36 +68,36 @@ export default function HealthScreen() {
         ) : logins.length === 0 ? (
           <EmptyState
             icon="pulse-outline"
-            title="Rien à analyser pour l'instant"
-            description="Ajoutez des identifiants pour mesurer la robustesse de vos mots de passe."
+            title={t("empty.title")}
+            description={t("empty.description")}
           />
         ) : (
           <>
             <Card style={{ alignItems: "center", gap: spacing.xs }}>
-              <AppText variant="display" style={{ fontSize: 52, lineHeight: 60, color: scoreColor }} accessibilityLabel={`Score de sécurité ${report.score} sur 100`}>
+              <AppText variant="display" style={{ fontSize: 52, lineHeight: 60, color: scoreColor }} accessibilityLabel={t("score.a11y", { score: report.score })}>
                 {report.score}
               </AppText>
-              <AppText color="textSecondary">Score de sécurité sur 100</AppText>
+              <AppText color="textSecondary">{t("score.label")}</AppText>
               <AppText variant="caption" color="textMuted" align="center">
-                Analyse faite sur votre téléphone, rien n'est envoyé.
+                {t("score.local")}
               </AppText>
             </Card>
 
             <View style={[styles.stats, { gap: spacing.sm }]}>
-              <Stat value={report.strongCount} label="Robustes" color="success" icon="shield-checkmark" />
-              <Stat value={report.weak.length} label="Faibles" color="danger" icon="warning" />
-              <Stat value={reusedCount} label="Réutilisés" color="warning" icon="copy" />
+              <Stat value={report.strongCount} label={t("stats.strong")} color="success" icon="shield-checkmark" />
+              <Stat value={report.weak.length} label={t("stats.weak")} color="danger" icon="warning" />
+              <Stat value={reusedCount} label={t("stats.reused")} color="warning" icon="copy" />
             </View>
 
             {report.reused.length > 0 && (
               <View style={{ gap: spacing.sm }}>
-                <AppText variant="headline">Mots de passe réutilisés</AppText>
+                <AppText variant="headline">{t("reused.title")}</AppText>
                 <AppText variant="callout" color="textSecondary">
-                  Si l'un de ces sites est piraté, les autres comptes du groupe sont exposés.
+                  {t("reused.description")}
                 </AppText>
                 {report.reused.map((group, index) => (
                   <Card key={index} padded={false}>
-                    {group.map((item, i) => renderItem(item, `Même mot de passe que ${group.length - 1} autre${group.length > 2 ? "s" : ""}`, i === group.length - 1))}
+                    {group.map((item, i) => renderItem(item, t("reused.sameAs", { count: group.length - 1 }), i === group.length - 1))}
                   </Card>
                 ))}
               </View>
@@ -103,15 +105,15 @@ export default function HealthScreen() {
 
             {report.weak.length > 0 && (
               <View style={{ gap: spacing.sm }}>
-                <AppText variant="headline">Mots de passe faibles</AppText>
+                <AppText variant="headline">{t("weak.title")}</AppText>
                 <Card padded={false}>
-                  {report.weak.map((item, i) => renderItem(item, "Trop court ou trop prévisible", i === report.weak.length - 1))}
+                  {report.weak.map((item, i) => renderItem(item, t("weak.subtitle"), i === report.weak.length - 1))}
                 </Card>
               </View>
             )}
 
             {report.weak.length === 0 && report.reused.length === 0 && (
-              <EmptyState icon="shield-checkmark-outline" title="Tout est en ordre" description="Aucun mot de passe faible ou réutilisé." />
+              <EmptyState icon="shield-checkmark-outline" title={t("allGood.title")} description={t("allGood.description")} />
             )}
           </>
         )}

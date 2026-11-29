@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { estimatePasswordStrength, type StrengthScore } from "../../lib/utils/passwordStrength";
 import { useTheme } from "../../theme";
@@ -8,7 +9,10 @@ export type StrengthMeterProps = { password: string; showLabel?: boolean };
 /** Jauge de robustesse en 4 segments. */
 export function StrengthMeter({ password, showLabel = true }: StrengthMeterProps) {
   const { colors, spacing, radius } = useTheme();
-  const { score, label } = estimatePasswordStrength(password);
+  const { t } = useTranslation("common");
+  const { score } = estimatePasswordStrength(password);
+  const levels = t("strength.levels", { returnObjects: true }) as unknown as readonly string[];
+  const label = levels[score];
 
   const colorFor: Record<StrengthScore, string> = {
     0: colors.danger,
@@ -23,7 +27,7 @@ export function StrengthMeter({ password, showLabel = true }: StrengthMeterProps
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`Robustesse : ${password ? label : "aucun mot de passe"}`}
+      accessibilityLabel={t("strength.label", { label: password ? label : t("strength.empty") })}
       accessibilityValue={{ min: 0, max: 4, now: score }}
       style={{ gap: spacing.xs }}
     >

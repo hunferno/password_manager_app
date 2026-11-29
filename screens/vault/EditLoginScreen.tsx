@@ -1,11 +1,13 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Formik } from "formik";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import toaster from "../../components/toaster";
 import { AppText, Button, IconButton, StrengthMeter, TextField } from "../../components/ui";
 import { useVault } from "../../features/vault/VaultContext";
+import { translateMessage } from "../../i18n";
 import type { LoginInput } from "../../features/vault/vaultTypes";
 import { generatePassword } from "../../lib/utils/passwordGenerator";
 import { identificationFormStruct } from "../../models/identificationFormStruct";
@@ -16,6 +18,7 @@ type Props = NativeStackScreenProps<VaultStackParamList, "EditLogin">;
 
 export default function EditLoginScreen({ navigation, route }: Props) {
   const { spacing, colors, radius } = useTheme();
+  const { t } = useTranslation(["vault", "common"]);
   const { getItem, saveLogin } = useVault();
   const id = route.params?.id;
   const existing = id ? getItem("login", id) : undefined;
@@ -31,7 +34,7 @@ export default function EditLoginScreen({ navigation, route }: Props) {
   };
 
   return (
-    <Screen showBack headerTitle={current ? "Modifier l'identifiant" : "Nouvel identifiant"}>
+    <Screen showBack headerTitle={current ? t("editLogin.titleEdit") : t("editLogin.titleNew")}>
       <Formik
         initialValues={initialValues}
         validationSchema={identificationFormStruct}
@@ -52,13 +55,13 @@ export default function EditLoginScreen({ navigation, route }: Props) {
             setApiError(result.message);
             return;
           }
-          toaster("success", current ? "Identifiant modifié" : "Identifiant ajouté", values.name.trim());
+          toaster("success", current ? t("editLogin.updated") : t("editLogin.added"), values.name.trim());
           navigation.goBack();
         }}
       >
         {({ values, errors, touched, handleChange, handleBlur, handleSubmit, setFieldValue, isSubmitting, submitCount }) => {
           const showError = (field: keyof LoginInput) =>
-            (touched[field] || submitCount > 0) && errors[field] ? errors[field] : undefined;
+            (touched[field] || submitCount > 0) && errors[field] ? translateMessage(errors[field]) : undefined;
           return (
             <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
               <ScrollView
@@ -71,16 +74,16 @@ export default function EditLoginScreen({ navigation, route }: Props) {
                   </View>
                 ) : null}
                 <TextField
-                  label="Nom"
-                  placeholder="Github"
+                  label={t("editLogin.name.label")}
+                  placeholder={t("editLogin.name.placeholder")}
                   value={values.name}
                   onChangeText={handleChange("name")}
                   onBlur={handleBlur("name")}
                   error={showError("name")}
                 />
                 <TextField
-                  label="Site web"
-                  placeholder="github.com"
+                  label={t("editLogin.url.label")}
+                  placeholder={t("editLogin.url.placeholder")}
                   icon="globe-outline"
                   value={values.url}
                   onChangeText={handleChange("url")}
@@ -91,8 +94,8 @@ export default function EditLoginScreen({ navigation, route }: Props) {
                   keyboardType="url"
                 />
                 <TextField
-                  label="Identifiant ou email"
-                  placeholder="nom@exemple.fr"
+                  label={t("editLogin.username.label")}
+                  placeholder={t("editLogin.username.placeholder")}
                   icon="person-outline"
                   value={values.username}
                   onChangeText={handleChange("username")}
@@ -103,7 +106,7 @@ export default function EditLoginScreen({ navigation, route }: Props) {
                 />
                 <View style={{ gap: spacing.sm }}>
                   <TextField
-                    label="Mot de passe"
+                    label={t("editLogin.password.label")}
                     value={values.password}
                     onChangeText={handleChange("password")}
                     onBlur={handleBlur("password")}
@@ -116,7 +119,7 @@ export default function EditLoginScreen({ navigation, route }: Props) {
                         icon="sparkles-outline"
                         color="primary"
                         haptic
-                        accessibilityLabel="Générer un mot de passe"
+                        accessibilityLabel={t("editLogin.password.generate")}
                         onPress={() =>
                           void setFieldValue(
                             "password",
@@ -129,9 +132,9 @@ export default function EditLoginScreen({ navigation, route }: Props) {
                   <StrengthMeter password={values.password} />
                 </View>
                 <TextField
-                  label="Clé 2FA (facultatif)"
-                  placeholder="JBSWY3DPEHPK3PXP ou otpauth://…"
-                  helper="Collez la clé secrète fournie par le site pour afficher les codes à 6 chiffres."
+                  label={t("editLogin.twoFA.label")}
+                  placeholder={t("editLogin.twoFA.placeholder")}
+                  helper={t("editLogin.twoFA.helper")}
                   icon="shield-checkmark-outline"
                   value={values.twoFACode}
                   onChangeText={handleChange("twoFACode")}
@@ -139,7 +142,7 @@ export default function EditLoginScreen({ navigation, route }: Props) {
                   autoCorrect={false}
                 />
                 <Button
-                  title={current ? "Enregistrer" : "Ajouter"}
+                  title={current ? t("common:actions.save") : t("common:actions.add")}
                   icon="checkmark"
                   size="lg"
                   loading={isSubmitting}

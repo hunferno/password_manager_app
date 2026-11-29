@@ -1,8 +1,10 @@
 import { Formik } from "formik";
 import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AuthContext } from "../../context/authContext";
+import { translateMessage } from "../../i18n";
 import { forgotPasswordFormStruct } from "../../models/forgotPasswordFormStruct";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
 import { useTheme } from "../../theme";
@@ -25,6 +27,7 @@ const ForgotPasswordForm = ({
 }: ForgotPasswordFormProps) => {
   const { onResetPassword } = useContext(AuthContext);
   const { spacing } = useTheme();
+  const { t } = useTranslation("auth");
 
   const [forgotPasswordMsgErr, setForgotPasswordMsgErr] = useState("");
 
@@ -45,7 +48,7 @@ const ForgotPasswordForm = ({
         }
 
         const successResult = result as { message?: string };
-        setForgotPasswordMsgSuccess(successResult?.message ?? "Mot de passe mis à jour.");
+        setForgotPasswordMsgSuccess(successResult?.message ?? t("forgotPassword.successFallback"));
         setForgetPswStep(3);
       }}
     >
@@ -53,7 +56,7 @@ const ForgotPasswordForm = ({
         <AuthForm
           actions={
             <Button
-              title="Réinitialiser le mot de passe"
+              title={t("forgotPassword.reset")}
               size="lg"
               fullWidth
               loading={isSubmitting}
@@ -64,7 +67,7 @@ const ForgotPasswordForm = ({
           <AuthBanner message={forgotPasswordMsgErr} />
           <View style={{ gap: spacing.sm }}>
             <TextField
-              label="Mot de passe maître"
+              label={t("shared.masterPassword")}
               icon="lock-closed-outline"
               secureToggle
               autoCapitalize="none"
@@ -74,12 +77,12 @@ const ForgotPasswordForm = ({
               returnKeyType="next"
               value={values.password}
               onChangeText={handleChange("password")}
-              error={errors.password}
+              error={translateMessage(errors.password)}
             />
             <StrengthMeter password={values.password} />
           </View>
           <TextField
-            label="Confirmer le mot de passe"
+            label={t("shared.confirmPassword")}
             icon="lock-closed-outline"
             secureToggle
             autoCapitalize="none"
@@ -90,7 +93,7 @@ const ForgotPasswordForm = ({
             value={values.confirmPassword}
             onChangeText={handleChange("confirmPassword")}
             onSubmitEditing={() => handleSubmit()}
-            error={errors.confirmPassword}
+            error={translateMessage(errors.confirmPassword)}
           />
         </AuthForm>
       )}

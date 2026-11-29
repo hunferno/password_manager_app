@@ -1,5 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText, IconButton } from "../ui";
@@ -18,6 +19,7 @@ type ScreenProps = {
 /** Gabarit commun : fond du thème, zones sûres et en-tête. */
 export function Screen({ children, title, headerTitle, showBack = false, right }: ScreenProps) {
   const { colors, spacing } = useTheme();
+  const { t } = useTranslation("common");
   const navigation = useNavigation();
 
   return (
@@ -29,7 +31,7 @@ export function Screen({ children, title, headerTitle, showBack = false, right }
               icon="chevron-back"
               size={24}
               color="text"
-              accessibilityLabel="Retour"
+              accessibilityLabel={t("actions.back")}
               onPress={() => navigation.goBack()}
             />
           ) : (

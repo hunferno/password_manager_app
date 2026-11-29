@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { AuthForm, AuthLayout } from "../../components/auth/AuthLayout";
@@ -13,6 +14,7 @@ type ForgotPasswordScreenProps = NativeStackScreenProps<AuthStackParamList, "For
 
 const ForgotPasswordScreen = ({ navigation, route }: ForgotPasswordScreenProps) => {
   const { colors, radius } = useTheme();
+  const { t } = useTranslation("auth");
   const email = route.params?.email;
   const from = route.params?.from;
 
@@ -33,18 +35,18 @@ const ForgotPasswordScreen = ({ navigation, route }: ForgotPasswordScreenProps) 
 
   const texts = {
     1: {
-      title: "Mot de passe oublié",
-      subtitle: "Saisissez votre email : nous vous enverrons un code de vérification.",
+      title: t("forgotPassword.steps.email.title"),
+      subtitle: t("forgotPassword.steps.email.subtitle"),
     },
     2: {
-      title: "Nouveau mot de passe",
-      subtitle: "Pour finir, choisissez un nouveau mot de passe maître.",
+      title: t("forgotPassword.steps.password.title"),
+      subtitle: t("forgotPassword.steps.password.subtitle"),
     },
     3: {
-      title: "C'est tout bon",
+      title: t("forgotPassword.steps.done.title"),
       subtitle: forgotPasswordMsgSuccess,
     },
-  }[forgetPswStep] ?? { title: "Mot de passe oublié", subtitle: "" };
+  }[forgetPswStep] ?? { title: t("forgotPassword.steps.email.title"), subtitle: "" };
 
   return (
     <AuthLayout
@@ -66,7 +68,7 @@ const ForgotPasswordScreen = ({ navigation, route }: ForgotPasswordScreenProps) 
       {forgetPswStep === 3 && (
         <AuthForm
           actions={
-            <Button title="Se connecter" size="lg" fullWidth onPress={handleConnexion} />
+            <Button title={t("shared.signIn")} size="lg" fullWidth onPress={handleConnexion} />
           }
         >
           <View

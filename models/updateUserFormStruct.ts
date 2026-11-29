@@ -6,17 +6,17 @@ import {
 
 const updateUserFormStructSchema = Yup.object().shape({
   oldPassword: Yup.string()
-    .min(4, "Au minimum 4 caractères")
-    .required("Champ obligatoire"),
+    .min(4, "validation:password.minLength4")
+    .required("validation:required"),
   newPassword: Yup.string()
     .matches(STRONG_PASSWORD_REGEX, STRONG_PASSWORD_MESSAGE)
-    .required("Champ obligatoire"),
+    .required("validation:required"),
   confirmNewPassword: Yup.string()
     .oneOf(
       [Yup.ref("newPassword")],
-      "Les mots de passe doivent être identiques"
+      "validation:password.mismatch"
     )
-    .required("Champ obligatoire"),
+    .required("validation:required"),
 });
 
 export type UpdateUserFormValues = Yup.InferType<typeof updateUserFormStructSchema>;

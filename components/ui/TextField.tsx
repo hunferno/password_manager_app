@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { type ComponentProps, type Ref, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   StyleSheet,
   TextInput,
@@ -38,6 +39,7 @@ export function TextField({
   ...inputProps
 }: TextFieldProps) {
   const { colors, radius, spacing, typography } = useTheme();
+  const { t } = useTranslation("common");
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const hidden = (secureToggle || secureTextEntry) && !revealed;
@@ -88,7 +90,7 @@ export function TextField({
         {secureToggle && (
           <IconButton
             icon={revealed ? "eye-off-outline" : "eye-outline"}
-            accessibilityLabel={revealed ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            accessibilityLabel={revealed ? t("password.hide") : t("password.show")}
             onPress={() => setRevealed((value) => !value)}
           />
         )}

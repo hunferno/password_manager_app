@@ -25,6 +25,13 @@ jest.mock("react-native-gesture-handler/ReanimatedSwipeable", () => {
 
 process.env.EXPO_PUBLIC_API_URL = "https://api.test.local/api";
 
+// Langue du téléphone simulée en français ; les tests vérifient les textes français.
+jest.mock("expo-localization", () => ({
+  getLocales: jest.fn(() => [{ languageCode: "fr", languageTag: "fr-FR" }]),
+}));
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const testI18n = require("../i18n").default;
+
 // Stockage sécurisé en mémoire, remis à zéro entre les tests via __reset().
 jest.mock("expo-secure-store", () => {
   let store: Record<string, string> = {};
@@ -77,6 +84,7 @@ jest.mock("expo-crypto", () => ({
 }));
 
 beforeEach(() => {
+  if (testI18n.language !== "fr") void testI18n.changeLanguage("fr");
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require("expo-secure-store").__reset();
 });

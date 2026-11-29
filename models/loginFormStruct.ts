@@ -1,13 +1,13 @@
 import * as Yup from "yup";
 
 const emailSchema = Yup.string()
-  .email("Veuillez renseigner un email valide !")
-  .required("Veuillez renseigner votre email !");
+  .email("validation:email.invalid")
+  .required("validation:email.required");
 
 // À la connexion on ne vérifie pas la robustesse : un compte créé avec
 // l'ancienne règle doit toujours pouvoir se connecter.
 const passwordSchema = Yup.string().required(
-  "Veuillez renseigner votre mot de passe !"
+  "validation:password.required"
 );
 
 const loginFormStructSchema = Yup.object().shape({

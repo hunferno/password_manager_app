@@ -1,7 +1,9 @@
 import { Formik } from "formik";
 import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { AuthContext } from "../../context/authContext";
+import { translateMessage } from "../../i18n";
 import { forgotPasswordEmailFormStruct } from "../../models/forgotPasswordEmailFormStruct";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
 import { Button, TextField } from "../ui";
@@ -15,6 +17,7 @@ type ForgotPasswordEmailFormProps = {
 
 const ForgotPasswordEmailForm = ({ navigation }: ForgotPasswordEmailFormProps) => {
   const { onResendVerificationCode } = useContext(AuthContext);
+  const { t } = useTranslation("auth");
 
   const [forgotPasswordMsgErr, setForgotPasswordMsgErr] = useState("");
 
@@ -43,7 +46,7 @@ const ForgotPasswordEmailForm = ({ navigation }: ForgotPasswordEmailFormProps) =
         <AuthForm
           actions={
             <Button
-              title="Envoyer le code"
+              title={t("forgotPassword.sendCode")}
               size="lg"
               fullWidth
               loading={isSubmitting}
@@ -53,8 +56,8 @@ const ForgotPasswordEmailForm = ({ navigation }: ForgotPasswordEmailFormProps) =
         >
           <AuthBanner message={forgotPasswordMsgErr} />
           <TextField
-            label="Email"
-            placeholder="vous@exemple.fr"
+            label={t("shared.email")}
+            placeholder={t("shared.emailPlaceholder")}
             icon="mail-outline"
             autoCapitalize="none"
             autoCorrect={false}
@@ -65,7 +68,7 @@ const ForgotPasswordEmailForm = ({ navigation }: ForgotPasswordEmailFormProps) =
             value={values.email}
             onChangeText={handleChange("email")}
             onSubmitEditing={() => handleSubmit()}
-            error={errors.email}
+            error={translateMessage(errors.email)}
           />
         </AuthForm>
       )}

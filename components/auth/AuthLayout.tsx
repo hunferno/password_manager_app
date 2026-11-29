@@ -1,5 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText, IconButton } from "../ui";
@@ -21,6 +22,7 @@ type AuthLayoutProps = {
  */
 export function AuthLayout({ title, subtitle, onBack, step, children }: AuthLayoutProps) {
   const { colors, spacing, scheme } = useTheme();
+  const { t } = useTranslation(["auth", "common"]);
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
@@ -36,7 +38,7 @@ export function AuthLayout({ title, subtitle, onBack, step, children }: AuthLayo
                 icon="chevron-back"
                 size={24}
                 color="text"
-                accessibilityLabel="Retour"
+                accessibilityLabel={t("common:actions.back")}
                 onPress={onBack}
                 style={{ marginLeft: -spacing.md }}
               />

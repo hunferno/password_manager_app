@@ -44,7 +44,7 @@ describe("RegisterForm", () => {
     await user.type(screen.getByLabelText("Email"), "a@b.fr");
     await user.press(screen.getByText("Continuer"));
 
-    expect(await screen.findByText("Email déja existant")).toBeOnTheScreen();
+    expect(await screen.findByText("Cet email est déjà utilisé")).toBeOnTheScreen();
   });
 
   it("refuse un mot de passe faible à l'étape 2", async () => {

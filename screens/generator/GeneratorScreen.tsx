@@ -1,5 +1,6 @@
 import Slider from "@react-native-community/slider";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import { AppText, Button, Card, Chip, IconButton, PasswordText, StrengthMeter } from "../../components/ui";
@@ -39,11 +40,11 @@ const generate = (o: Options) =>
     ? generatePassword({ length: o.length, letters: o.letters, numbers: o.numbers, symbols: o.symbols })
     : generatePassphrase({ words: o.words, separator: o.separator, capitalize: o.capitalize, includeNumber: o.includeNumber });
 const SEPARATORS = [
-  { value: "-", label: "Tiret" },
-  { value: ".", label: "Point" },
-  { value: "_", label: "Souligné" },
-  { value: " ", label: "Espace" },
-];
+  { value: "-", key: "dash" },
+  { value: ".", key: "dot" },
+  { value: "_", key: "underscore" },
+  { value: " ", key: "space" },
+] as const;
 
 function ToggleRow({ label, value, onChange, disabled }: { label: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   const { colors } = useTheme();
@@ -68,6 +69,7 @@ function ToggleRow({ label, value, onChange, disabled }: { label: string; value:
 
 export default function GeneratorScreen() {
   const { colors, spacing } = useTheme();
+  const { t } = useTranslation(["generator", "common"]);
   const copy = useCopy();
   const [options, setOptions] = useState<Options>(DEFAULT_OPTIONS);
   const [value, setValue] = useState(() => generate(DEFAULT_OPTIONS));
@@ -94,7 +96,7 @@ export default function GeneratorScreen() {
   const activeSets = [letters, numbers, symbols].filter(Boolean).length;
 
   return (
-    <Screen title="Générateur">
+    <Screen title={t("title")}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 0, gap: spacing.lg, paddingBottom: spacing.xxxl }}>
         <Card style={{ gap: spacing.md }}>
           <View style={{ minHeight: 64, justifyContent: "center" }}>
@@ -106,27 +108,27 @@ export default function GeneratorScreen() {
               icon="refresh"
               variant="soft"
               haptic
-              accessibilityLabel="Générer un autre"
+              accessibilityLabel={t("regenerate")}
               onPress={regenerate}
             />
-            <Button title="Copier" icon="copy-outline" onPress={() => void copy(value, "Mot de passe")} style={styles.flex} />
+            <Button title={t("common:actions.copy")} icon="copy-outline" onPress={() => void copy(value, t("copiedLabel"))} style={styles.flex} />
           </View>
         </Card>
 
         <View style={[styles.row, { gap: spacing.sm, justifyContent: "flex-start" }]}>
-          <Chip label="Mot de passe" selected={mode === "password"} onPress={() => setMode("password")} />
-          <Chip label="Phrase de passe" selected={mode === "passphrase"} onPress={() => setMode("passphrase")} />
+          <Chip label={t("modes.password")} selected={mode === "password"} onPress={() => setMode("password")} />
+          <Chip label={t("modes.passphrase")} selected={mode === "passphrase"} onPress={() => setMode("passphrase")} />
         </View>
 
         {mode === "password" ? (
           <Card style={{ gap: spacing.lg }}>
             <View style={{ gap: spacing.sm }}>
               <View style={styles.row}>
-                <AppText>Longueur</AppText>
+                <AppText>{t("length")}</AppText>
                 <AppText variant="headline">{length}</AppText>
               </View>
               <Slider
-                accessibilityLabel="Longueur du mot de passe"
+                accessibilityLabel={t("lengthA11y")}
                 minimumValue={8}
                 maximumValue={64}
                 step={1}
@@ -137,19 +139,19 @@ export default function GeneratorScreen() {
                 thumbTintColor={colors.primary}
               />
             </View>
-            <ToggleRow label="Lettres (Aa)" value={letters} onChange={setLetters} disabled={letters && activeSets === 1} />
-            <ToggleRow label="Chiffres (123)" value={numbers} onChange={setNumbers} disabled={numbers && activeSets === 1} />
-            <ToggleRow label="Symboles (@#$)" value={symbols} onChange={setSymbols} disabled={symbols && activeSets === 1} />
+            <ToggleRow label={t("letters")} value={letters} onChange={setLetters} disabled={letters && activeSets === 1} />
+            <ToggleRow label={t("numbers")} value={numbers} onChange={setNumbers} disabled={numbers && activeSets === 1} />
+            <ToggleRow label={t("symbols")} value={symbols} onChange={setSymbols} disabled={symbols && activeSets === 1} />
           </Card>
         ) : (
           <Card style={{ gap: spacing.lg }}>
             <View style={{ gap: spacing.sm }}>
               <View style={styles.row}>
-                <AppText>Nombre de mots</AppText>
+                <AppText>{t("words")}</AppText>
                 <AppText variant="headline">{words}</AppText>
               </View>
               <Slider
-                accessibilityLabel="Nombre de mots"
+                accessibilityLabel={t("words")}
                 minimumValue={3}
                 maximumValue={10}
                 step={1}
@@ -161,19 +163,19 @@ export default function GeneratorScreen() {
               />
             </View>
             <View style={{ gap: spacing.sm }}>
-              <AppText>Séparateur</AppText>
+              <AppText>{t("separator")}</AppText>
               <View style={[styles.row, { gap: spacing.sm, justifyContent: "flex-start", flexWrap: "wrap" }]}>
                 {SEPARATORS.map((s) => (
-                  <Chip key={s.label} label={s.label} selected={separator === s.value} onPress={() => setSeparator(s.value)} />
+                  <Chip key={s.key} label={t(`separators.${s.key}`)} selected={separator === s.value} onPress={() => setSeparator(s.value)} />
                 ))}
               </View>
             </View>
-            <ToggleRow label="Majuscules" value={capitalize} onChange={setCapitalize} />
-            <ToggleRow label="Ajouter un chiffre" value={includeNumber} onChange={setIncludeNumber} />
+            <ToggleRow label={t("capitalize")} value={capitalize} onChange={setCapitalize} />
+            <ToggleRow label={t("includeNumber")} value={includeNumber} onChange={setIncludeNumber} />
           </Card>
         )}
         <AppText variant="caption" color="textMuted" align="center">
-          Généré sur votre téléphone avec un aléa cryptographique. Rien n'est envoyé au serveur.
+          {t("footer")}
         </AppText>
       </ScrollView>
     </Screen>
