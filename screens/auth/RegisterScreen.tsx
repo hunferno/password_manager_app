@@ -1,88 +1,60 @@
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
-import React, { useEffect, useState } from "react";
-import { StatusBar } from "expo-status-bar";
-import { Image } from "expo-image";
-import { authStyles } from "../../styles/auth/authStyles";
-import RegisterForm from "../../components/auth/RegisterForm";
-import type { NativeStackScreenProps , NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useState } from "react";
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from "@react-navigation/native-stack";
+import { AuthLayout } from "../../components/auth/AuthLayout";
+import RegisterForm, { REGISTER_STEPS } from "../../components/auth/RegisterForm";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-type RegisterScreenProps = NativeStackScreenProps<
-  AuthStackParamList,
-  "Register"
->;
+type RegisterScreenProps = NativeStackScreenProps<AuthStackParamList, "Register">;
+
+const STEP_TEXTS: Record<number, { title: string; subtitle: string }> = {
+  1: {
+    title: "Créer un compte",
+    subtitle: "Commençons par votre adresse email.",
+  },
+  2: {
+    title: "Mot de passe maître",
+    subtitle: "C'est votre allié le plus précieux : choisissez-le robuste et gardez-le pour vous.",
+  },
+  3: {
+    title: "Confirmation",
+    subtitle: "Bien reçu ! Saisissez-le à nouveau pour le confirmer.",
+  },
+  4: {
+    title: "Dernière touche",
+    subtitle: "Rendez l'application plus personnelle.",
+  },
+};
 
 const RegisterScreen = ({ navigation }: RegisterScreenProps) => {
   const [registerStep, setRegisterStep] = useState(1);
-  const authNavigation =
-    navigation as unknown as NativeStackNavigationProp<AuthStackParamList>;
-  const insets = useSafeAreaInsets();
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const authNavigation = navigation as unknown as NativeStackNavigationProp<AuthStackParamList>;
 
-  useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", () =>
-      setKeyboardVisible(true)
-    );
-    const hide = Keyboard.addListener("keyboardDidHide", () =>
-      setKeyboardVisible(false)
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  // Le retour de l'en-tête ramène d'abord à l'étape précédente.
+  const handleBack =
+    registerStep > 1
+      ? () => setRegisterStep(registerStep - 1)
+      : navigation.canGoBack()
+        ? () => navigation.goBack()
+        : undefined;
+
+  const { title, subtitle } = STEP_TEXTS[registerStep] ?? STEP_TEXTS[1];
 
   return (
-    <KeyboardAvoidingView
-      style={authStyles.container}
-      behavior="padding"
-      keyboardVerticalOffset={-10}
+    <AuthLayout
+      title={title}
+      subtitle={subtitle}
+      onBack={handleBack}
+      step={{ current: registerStep, total: REGISTER_STEPS }}
     >
-      <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={[
-          authStyles.scrollContent,
-          {
-            paddingBottom: keyboardVisible ? 12 : 20 + insets.bottom,
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={authStyles.logoWrapper}>
-          <Image
-            source={require("../../assets/images/logo.png")}
-            contentFit="contain"
-            style={authStyles.logo}
-          />
-        </View>
-
-        <View style={{ paddingHorizontal: 25, marginVertical: 10 }}>
-          <Text style={authStyles.registerStepDescriptionText}>
-            {registerStep == 1 &&
-              "Créons votre compte en commençant par votre adresse e-mail..."}
-            {registerStep == 2 &&
-              "... et un mot de passe maître. C'est votre allier le plus précieux."}
-            {registerStep == 3 && "Bien reçu ! Pouvez-vous le saisir à nouveau ?"}
-            {registerStep == 4 && "Pour rendre L'application plus personnelle..."}
-          </Text>
-        </View>
-        <View style={authStyles.formWrapper}>
-          <RegisterForm
-            registerStep={registerStep}
-            setRegisterStep={setRegisterStep}
-            navigation={authNavigation}
-          />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <RegisterForm
+        registerStep={registerStep}
+        setRegisterStep={setRegisterStep}
+        navigation={authNavigation}
+      />
+    </AuthLayout>
   );
 };
 

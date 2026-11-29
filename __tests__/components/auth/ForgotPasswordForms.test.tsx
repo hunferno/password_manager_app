@@ -20,8 +20,8 @@ describe("ForgotPasswordEmailForm", () => {
   it("envoie le code puis ouvre l'écran de vérification", async () => {
     const { auth, navigation, user } = await setup();
 
-    await user.type(screen.getByPlaceholderText("Email"), "a@b.fr");
-    await user.press(screen.getByText("ENVOYER"));
+    await user.type(screen.getByLabelText("Email"), "a@b.fr");
+    await user.press(screen.getByText("Envoyer le code"));
 
     await waitFor(() =>
       expect(navigation.navigate).toHaveBeenCalledWith("VerificationCode", {
@@ -37,8 +37,8 @@ describe("ForgotPasswordEmailForm", () => {
       onResendVerificationCode: jest.fn(async () => ({ error: true, message: "Email inconnu" })),
     });
 
-    await user.type(screen.getByPlaceholderText("Email"), "a@b.fr");
-    await user.press(screen.getByText("ENVOYER"));
+    await user.type(screen.getByLabelText("Email"), "a@b.fr");
+    await user.press(screen.getByText("Envoyer le code"));
 
     expect(await screen.findByText("Email inconnu")).toBeOnTheScreen();
     expect(navigation.navigate).not.toHaveBeenCalled();
@@ -65,9 +65,9 @@ describe("ForgotPasswordForm", () => {
   };
 
   const fill = async (user: ReturnType<typeof userEvent.setup>, pwd: string, confirm: string) => {
-    await user.type(screen.getByPlaceholderText("Mot de passe Maitre"), pwd);
-    await user.type(screen.getByPlaceholderText("Confirmer le mot de passe"), confirm);
-    await user.press(screen.getByText("ENVOYER"));
+    await user.type(screen.getByLabelText("Mot de passe maître"), pwd);
+    await user.type(screen.getByLabelText("Confirmer le mot de passe"), confirm);
+    await user.press(screen.getByText("Réinitialiser le mot de passe"));
   };
 
   it("réinitialise le mot de passe et passe à l'étape de succès", async () => {

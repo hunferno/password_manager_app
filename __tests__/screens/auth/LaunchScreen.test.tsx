@@ -10,7 +10,6 @@ const setup = async (overrides = {}) => {
   const navigation = createNavigation();
   await render(
     <AuthContext.Provider value={auth}>
-      { }
       <LaunchScreen navigation={navigation} route={{ key: "Launch", name: "Launch" } as any} />
     </AuthContext.Provider>
   );
@@ -21,16 +20,17 @@ describe("LaunchScreen", () => {
   it("affiche le titre et navigue vers connexion / inscription", async () => {
     const { navigation, user } = await setup();
 
-    expect(screen.getByText("LOCK WORDS")).toBeOnTheScreen();
-    await user.press(screen.getByText("CONNEXION"));
+    expect(screen.getByRole("header", { name: "Lockwords" })).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Se connecter" }));
     expect(navigation.navigate).toHaveBeenCalledWith("Login", undefined, { pop: true });
-    await user.press(screen.getByText("CREER UN COMPTE"));
+    await user.press(screen.getByRole("button", { name: "Créer un compte" }));
     expect(navigation.navigate).toHaveBeenCalledWith("Register", undefined, { pop: true });
   });
 
   it("masque le déverrouillage biométrique sans session enregistrée", async () => {
     await setup({ isBioConnexionActive: true });
     expect(screen.queryByLabelText(BIO_LABEL)).toBeNull();
+    expect(screen.queryByText("Déverrouiller")).toBeNull();
   });
 
   it("propose le déverrouillage biométrique quand tout est configuré", async () => {
@@ -39,13 +39,23 @@ describe("LaunchScreen", () => {
       authState: { token: "tok", authenticated: false },
     });
 
-    await user.press(screen.getByLabelText(BIO_LABEL));
+    expect(screen.getByText("Déverrouiller")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: BIO_LABEL }));
 
     expect(auth.biometricConnexion).toHaveBeenCalled();
   });
 
   it("masque le déverrouillage si la biométrie n'est pas activée dans l'app", async () => {
     await setup({ authState: { token: "tok", authenticated: false } });
+    expect(screen.queryByLabelText(BIO_LABEL)).toBeNull();
+  });
+
+  it("masque le déverrouillage si l'appareil n'a pas de biométrie configurée", async () => {
+    await setup({
+      isBioConnexionActive: true,
+      isBiometricSet: false,
+      authState: { token: "tok", authenticated: false },
+    });
     expect(screen.queryByLabelText(BIO_LABEL)).toBeNull();
   });
 });

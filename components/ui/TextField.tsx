@@ -82,6 +82,7 @@ export function TextField({
             typography.body,
             styles.input,
             { color: colors.text, paddingHorizontal: icon ? spacing.sm : 0 },
+            inputProps.multiline && styles.multiline,
           ]}
         />
         {secureToggle && (
@@ -112,5 +113,6 @@ export function TextField({
 const styles = StyleSheet.create({
   field: { flexDirection: "row", alignItems: "center", minHeight: 50 },
   input: { flex: 1, paddingVertical: 12 },
+  multiline: { minHeight: 140, paddingRight: 12 },
   message: { flexDirection: "row", alignItems: "center", gap: 4 },
 });

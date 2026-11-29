@@ -1,20 +1,14 @@
 import { useContext, useEffect } from "react";
 import { LogBox, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { configureReanimatedLogger } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as NavigationBar from "expo-navigation-bar";
 import * as SplashScreen from "expo-splash-screen";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { AuthContext, AuthProvider } from "./context/authContext";
 import Navigation from "./Navigation";
 import { ThemedToast } from "./components/ui";
 import DesignSystemGallery from "./screens/dev/DesignSystemGallery";
 import { ThemeProvider, useAppFonts } from "./theme";
-
-// Désactive le warning "Reading from value during component render" émis par
-// @gorhom/bottom-sheet (lecture de shared values pendant le rendu).
-configureReanimatedLogger({ strict: false });
 
 // Masque le warning de dépréciation InteractionManager (provenant d'une dépendance).
 LogBox.ignoreLogs(["InteractionManager has been deprecated"]);
@@ -55,12 +49,10 @@ export default function App() {
           {SHOW_DESIGN_GALLERY ? (
             <DesignSystemGallery />
           ) : (
-            <BottomSheetModalProvider>
-              <AuthProvider>
-                <KeepNavBarHidden />
-                <Navigation />
-              </AuthProvider>
-            </BottomSheetModalProvider>
+            <AuthProvider>
+              <KeepNavBarHidden />
+              <Navigation />
+            </AuthProvider>
           )}
           <ThemedToast />
         </GestureHandlerRootView>
