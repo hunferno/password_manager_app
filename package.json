@@ -4,8 +4,8 @@
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "npx expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -18,7 +18,7 @@
     "test:ci": "jest --ci --coverage"
   },
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.2.3",
+    "@expo-google-fonts/inter": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@react-native-community/slider": "5.2.1",
@@ -33,6 +33,7 @@
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.18",
     "expo-local-authentication": "~58.0.3",
     "expo-navigation-bar": "~58.0.4",
@@ -81,7 +82,8 @@
       "models/**/*.ts",
       "components/**/*.tsx",
       "screens/**/*.tsx",
-      "!**/*.d.ts"
+      "!**/*.d.ts",
+      "theme/**/*.ts?(x)"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@gorhom/.*|react-native-.*)"
@@ -114,6 +116,13 @@
       "./components/auth/": {
         "lines": 85,
         "branches": 80
+      },
+      "./theme/": {
+        "lines": 80
+      },
+      "./components/ui/": {
+        "lines": 85,
+        "branches": 70
       }
     }
   }

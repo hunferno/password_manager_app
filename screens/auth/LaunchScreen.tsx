@@ -28,7 +28,10 @@ const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
 
   return (
     <View
-      style={[authStyles.launchContainer, { paddingBottom: 20 + insets.bottom }]}
+      style={[
+        authStyles.launchContainer,
+        { paddingBottom: 20 + insets.bottom },
+      ]}
     >
       <View style={authStyles.launchTextWrapper}>
         <Image
@@ -81,7 +84,9 @@ const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
         />
         <ButtonForm
           title="CREER UN COMPTE"
-          action={() => navigation.navigate("Register", undefined, { pop: true })}
+          action={() =>
+            navigation.navigate("Register", undefined, { pop: true })
+          }
           color={COLORS.light}
           bgColor={COLORS.blue}
         />
