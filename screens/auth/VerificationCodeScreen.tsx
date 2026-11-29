@@ -1,108 +1,43 @@
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { useContext, useEffect, useRef, useState } from "react";
-import { authStyles } from "../../styles/auth/authStyles";
-import { COLORS } from "../../assets/COLORS";
-import { StatusBar } from "expo-status-bar";
-import { Image } from "expo-image";
-import ButtonForm from "../../components/auth/ButtonForm";
-import { AuthContext } from "../../context/authContext";
-import toaster from "../../components/toaster";
+import { useContext, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { AuthBanner } from "../../components/auth/AuthBanner";
+import { AuthForm, AuthLayout } from "../../components/auth/AuthLayout";
+import { isApiError } from "../../components/auth/isApiError";
+import toaster from "../../components/toaster";
+import { AppText, Button } from "../../components/ui";
+import { AuthContext } from "../../context/authContext";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../../theme";
 
 /** Durée de validité du code (aligné avec le backend: auth.controller VERIFICATION_CODE_EXPIRY) */
 const CODE_VALIDITY_MINUTES = 15;
+/** Nombre de chiffres du code de vérification. */
+export const CODE_LENGTH = 6;
 
-type VerificationCodeScreenProps = NativeStackScreenProps<
-  AuthStackParamList,
-  "VerificationCode"
->;
+type VerificationCodeScreenProps = NativeStackScreenProps<AuthStackParamList, "VerificationCode">;
 
-function isApiError(
-  value: unknown
-): value is { error: true; message: string } {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    "error" in value &&
-    (value as { error: unknown }).error === true
-  );
-}
-
-const VerificationCodeScreen = ({
-  route,
-  navigation,
-}: VerificationCodeScreenProps) => {
+const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenProps) => {
   const { email, destination } = route.params;
-  const { onResendVerificationCode, onVerificationCode } =
-    useContext(AuthContext);
+  const { onResendVerificationCode, onVerificationCode } = useContext(AuthContext);
+  const { colors, radius, spacing, typography } = useTheme();
+  const { t } = useTranslation("auth");
 
-    console.log("destination", destination);
-
+  const inputRef = useRef<TextInputInstance>(null);
+  const [code, setCode] = useState("");
+  const [focused, setFocused] = useState(false);
   const [otpErrMessage, setOtpErrMessage] = useState("");
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
-  const insets = useSafeAreaInsets();
-  const [otpValues, setOtpValues] = useState({
-    1: "",
-    2: "",
-    3: "",
-    4: "",
-    5: "",
-    6: "",
-  });
-  const [enableBtn, setEnableBtn] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
 
-  useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", () =>
-      setKeyboardVisible(true)
-    );
-    const hide = Keyboard.addListener("keyboardDidHide", () =>
-      setKeyboardVisible(false)
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (
-      otpValues[1] &&
-      otpValues[2] &&
-      otpValues[3] &&
-      otpValues[4] &&
-      otpValues[5] &&
-      otpValues[6]
-    ) {
-      setEnableBtn(false);
-    } else {
-      setEnableBtn(true);
-    }
-  }, [otpValues]);
-
-  const inputOne = useRef<TextInput>(null);
-  const inputTwo = useRef<TextInput>(null);
-  const inputThree = useRef<TextInput>(null);
-  const inputFour = useRef<TextInput>(null);
-  const inputFive = useRef<TextInput>(null);
-  const inputSix = useRef<TextInput>(null);
+  const isComplete = code.length === CODE_LENGTH;
 
   const sendVerification = async () => {
-    const valuesTaped = Object.values(otpValues);
-    const otpCode = valuesTaped.toString().replace(/,/g, "");
-
     setOtpErrMessage("");
-
-    const verificationResponse = await onVerificationCode!(email, otpCode);
+    setSubmitting(true);
+    const verificationResponse = await onVerificationCode!(email, code);
+    setSubmitting(false);
 
     if (isApiError(verificationResponse)) {
       setOtpErrMessage(verificationResponse.message);
@@ -111,8 +46,12 @@ const VerificationCodeScreen = ({
 
     // Code valide : navigation selon la destination
     if (destination === "login") {
-      toaster("success", "Inscription", "Vous êtes maintenant inscrit");
-      navigation.navigate("Login", { justVerified: true });
+      toaster(
+        "success",
+        t("verification.registeredToast.title"),
+        t("verification.registeredToast.message")
+      );
+      navigation.navigate("Login", { justVerified: true }, { pop: true });
     } else if (destination === "forgotPassword") {
       navigation.replace("ForgotPassword", {
         from: "verificationCode",
@@ -122,174 +61,131 @@ const VerificationCodeScreen = ({
   };
 
   const resendVerificationCode = async () => {
+    setResending(true);
     const resendResponse = await onResendVerificationCode!(email);
+    setResending(false);
 
     if (isApiError(resendResponse)) {
       setOtpErrMessage(resendResponse.message);
+      return;
     }
 
-    toaster("success", "Renvoie code", "Code renvoyé avec succès");
+    toaster("success", t("verification.resentToast.title"), t("verification.resentToast.message"));
   };
 
+  // Case active : la prochaine à remplir (la dernière si le code est complet).
+  const activeIndex = Math.min(code.length, CODE_LENGTH - 1);
+
   return (
-    <KeyboardAvoidingView
-      style={authStyles.container}
-      behavior="padding"
-      keyboardVerticalOffset={-10}
+    <AuthLayout
+      title={t("verification.title")}
+      subtitle={
+        destination === "login"
+          ? t("verification.subtitleRegister", { length: CODE_LENGTH, email })
+          : t("verification.subtitle", { length: CODE_LENGTH, email })
+      }
+      onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
     >
-      <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={[
-          authStyles.scrollContent,
-          {
-            paddingBottom: keyboardVisible ? 12 : 20 + insets.bottom,
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+      <AuthForm
+        actions={
+          <>
+            <Button
+              title={t("verification.verify")}
+              size="lg"
+              fullWidth
+              loading={submitting}
+              disabled={!isComplete}
+              onPress={sendVerification}
+            />
+            <View style={[styles.row, { gap: spacing.xs }]}>
+              <AppText variant="callout" color="textSecondary">
+                {t("verification.noCode")}
+              </AppText>
+              <Button
+                title={resending ? t("shared.sending") : t("verification.resend")}
+                variant="ghost"
+                disabled={resending}
+                onPress={resendVerificationCode}
+              />
+            </View>
+          </>
+        }
       >
-        <View style={authStyles.logoWrapper}>
-          <Image
-            source={require("../../assets/images/logo.png")}
-            contentFit="contain"
-            style={authStyles.logo}
-          />
-        </View>
+        <AuthBanner message={otpErrMessage} />
 
-        <View style={{ paddingHorizontal: 25, marginVertical: 10 }}>
-          {destination === "login" && (
-            <Text style={authStyles.registerStepDescriptionText}>
-              Voici la dernière étape...
-            </Text>
-          )}
-          <Text style={authStyles.registerStepDescriptionText}>
-            Entrez le code reçu par E-mail
-          </Text>
-          <Text
-            style={[
-              authStyles.registerStepDescriptionText,
-              { fontSize: 14, fontWeight: "normal", marginTop: 8, opacity: 0.9 },
-            ]}
-          >
-            Ce code est valable {CODE_VALIDITY_MINUTES} minutes
-          </Text>
-        </View>
-
-        {otpErrMessage && (
-          <Text style={[authStyles.errorMsgText, { fontWeight: "bold" }]}>
-            {otpErrMessage}
-          </Text>
-        )}
-
-        <View style={authStyles.verificationBodyContainer}>
-        <View style={authStyles.verificationTextInputContainer}>
+        <Pressable
+          accessible={false}
+          onPress={() => inputRef.current?.focus()}
+          style={{ gap: spacing.sm }}
+        >
+          <View style={[styles.cells, { gap: spacing.sm }]} pointerEvents="none">
+            {Array.from({ length: CODE_LENGTH }, (_, index) => {
+              const digit = code[index] ?? "";
+              const isActive = focused && index === activeIndex;
+              return (
+                <View
+                  key={index}
+                  testID={`otp-cell-${index}`}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[
+                    styles.cell,
+                    {
+                      borderRadius: radius.md,
+                      backgroundColor: colors.surface,
+                      borderColor: isActive ? colors.primary : digit ? colors.borderStrong : colors.border,
+                      borderWidth: isActive ? 1.5 : StyleSheet.hairlineWidth * 2,
+                    },
+                  ]}
+                >
+                  <AppText style={[typography.title, { color: colors.text }]}>{digit}</AppText>
+                </View>
+              );
+            })}
+          </View>
+          {/* Champ unique superposé aux cases : saisie, collage et remplissage auto. */}
           <TextInput
-            style={authStyles.verificationTextInput}
-            maxLength={1}
-            ref={inputOne}
-            value={otpValues[1]}
-            placeholder={"*"}
-            placeholderTextColor={COLORS.lightBlue}
-            keyboardType={"number-pad"}
-            onChangeText={(text) => {
-              text && inputTwo.current?.focus();
-              setOtpValues({ ...otpValues, 1: text });
+            ref={inputRef}
+            value={code}
+            onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, CODE_LENGTH))}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onSubmitEditing={() => {
+              if (isComplete) sendVerification();
             }}
+            maxLength={CODE_LENGTH}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="one-time-code"
+            autoFocus
+            caretHidden
+            selectionColor="transparent"
+            accessibilityLabel={t("verification.inputLabel")}
+            accessibilityHint={t("verification.inputHint", { typed: code.length, total: CODE_LENGTH })}
+            style={styles.hiddenInput}
           />
-          <TextInput
-            style={authStyles.verificationTextInput}
-            maxLength={1}
-            ref={inputTwo}
-            value={otpValues[2]}
-            placeholder={"*"}
-            placeholderTextColor={COLORS.lightBlue}
-            keyboardType={"number-pad"}
-            onChangeText={(text) => {
-              !text ? inputOne.current?.focus() : inputThree.current?.focus();
-              setOtpValues({ ...otpValues, 2: text });
-            }}
-          />
-          <TextInput
-            style={authStyles.verificationTextInput}
-            maxLength={1}
-            ref={inputThree}
-            value={otpValues[3]}
-            placeholder={"*"}
-            placeholderTextColor={COLORS.lightBlue}
-            keyboardType={"number-pad"}
-            onChangeText={(text) => {
-              !text ? inputTwo.current?.focus() : inputFour.current?.focus();
-              setOtpValues({ ...otpValues, 3: text });
-            }}
-          />
-          <TextInput
-            style={authStyles.verificationTextInput}
-            maxLength={1}
-            ref={inputFour}
-            value={otpValues[4]}
-            placeholder={"*"}
-            placeholderTextColor={COLORS.lightBlue}
-            keyboardType={"number-pad"}
-            onChangeText={(text) => {
-              !text ? inputThree.current?.focus() : inputFive.current?.focus();
-              setOtpValues({ ...otpValues, 4: text });
-            }}
-          />
-          <TextInput
-            style={authStyles.verificationTextInput}
-            maxLength={1}
-            ref={inputFive}
-            value={otpValues[5]}
-            placeholder={"*"}
-            placeholderTextColor={COLORS.lightBlue}
-            keyboardType={"number-pad"}
-            onChangeText={(text) => {
-              !text ? inputFour.current?.focus() : inputSix.current?.focus();
-              setOtpValues({ ...otpValues, 5: text });
-            }}
-          />
-          <TextInput
-            style={authStyles.verificationTextInput}
-            maxLength={1}
-            ref={inputSix}
-            value={otpValues[6]}
-            placeholder={"*"}
-            placeholderTextColor={COLORS.lightBlue}
-            keyboardType={"number-pad"}
-            onChangeText={(text) => {
-              !text ? inputFive.current?.focus() : inputSix.current?.focus();
-              setOtpValues({ ...otpValues, 6: text });
-            }}
-          />
-        </View>
-
-        <View style={{ alignItems: "center" }}>
-          <Text>Vous n'avez pas reçu de code ?</Text>
-          <TouchableOpacity onPress={resendVerificationCode}>
-            <Text
-              style={[
-                authStyles.registerStepDescriptionText,
-                { fontStyle: "italic" },
-              ]}
-            >
-              Renvoyer
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-        <View style={[authStyles.buttonWrapper, { marginBottom: 20 }]}>
-          <ButtonForm
-            title="ENVOYER"
-            action={sendVerification}
-            color={COLORS.light}
-            bgColor={COLORS.blue}
-            disableButton={enableBtn}
-          />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <AppText variant="caption" color="textMuted" align="center">
+            {t("verification.validity", { minutes: CODE_VALIDITY_MINUTES })}
+          </AppText>
+        </Pressable>
+      </AuthForm>
+    </AuthLayout>
   );
 };
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap" },
+  cells: { flexDirection: "row", justifyContent: "center" },
+  cell: { flex: 1, maxWidth: 52, aspectRatio: 0.85, alignItems: "center", justifyContent: "center" },
+  hiddenInput: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 60,
+    color: "transparent",
+    backgroundColor: "transparent",
+  },
+});
 
 export default VerificationCodeScreen;

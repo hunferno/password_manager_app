@@ -1,10 +1,8 @@
-import { View, Text, TextInput, TouchableOpacity, Switch } from "react-native";
-import React, { useContext, useState } from "react";
 import { Formik } from "formik";
-import { authStyles } from "../../styles/auth/authStyles";
-import { Entypo } from "@expo/vector-icons";
-import ButtonForm from "./ButtonForm";
-import { COLORS } from "../../assets/COLORS";
+import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, Switch, View } from "react-native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   registerFormStruct,
   registerStep1Schema,
@@ -12,19 +10,16 @@ import {
   registerStep3Schema,
 } from "../../models/registerFormStruct";
 import { AuthContext } from "../../context/authContext";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { translateMessage } from "../../i18n";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
+import { useTheme } from "../../theme";
+import { AppText, Button, Card, StrengthMeter, TextField } from "../ui";
+import { AuthBanner } from "./AuthBanner";
+import { AuthForm } from "./AuthLayout";
+import { isApiError } from "./isApiError";
 
-function isApiError(
-  value: unknown
-): value is { error: true; message: string } {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    "error" in value &&
-    (value as { error: unknown }).error === true
-  );
-}
+/** Nombre d'étapes du parcours d'inscription. */
+export const REGISTER_STEPS = 4;
 
 type RegisterFormProps = {
   registerStep: number;
@@ -32,36 +27,31 @@ type RegisterFormProps = {
   navigation: NativeStackNavigationProp<AuthStackParamList>;
 };
 
-const RegisterForm = ({
-  registerStep,
-  setRegisterStep,
-  navigation,
-}: RegisterFormProps) => {
-  const { isEmailExistsInDB, onRegister, activeBioConnexion } =
-    useContext(AuthContext);
+const getValidationSchema = (registerStep: number) => {
+  switch (registerStep) {
+    case 1:
+      return registerStep1Schema;
+    case 2:
+      return registerStep2Schema;
+    case 3:
+      return registerStep3Schema;
+    default:
+      return registerFormStruct;
+  }
+};
 
-  const [showPasswordOne, setShowPasswordOne] = useState(false);
-  const [showPasswordTwo, setShowPasswordTwo] = useState(false);
+const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFormProps) => {
+  const { isEmailExistsInDB, onRegister, activeBioConnexion } = useContext(AuthContext);
+  const { colors, spacing } = useTheme();
+  const { t } = useTranslation(["auth", "common"]);
+
   const [activeBio, setActiveBio] = useState(true);
   const [registerMsgErr, setRegisterMsgErr] = useState("");
-  const [activeBioErrMsg, setActiveBioErrMsg] = useState("");
-  const getValidationSchema = () => {
-    switch (registerStep) {
-      case 1:
-        return registerStep1Schema;
-      case 2:
-        return registerStep2Schema;
-      case 3:
-        return registerStep3Schema;
-      default:
-        return registerFormStruct;
-    }
-  };
 
   return (
     <Formik
       initialValues={{ email: "", password: "", confirmPassword: "" }}
-      validationSchema={getValidationSchema()}
+      validationSchema={getValidationSchema(registerStep)}
       enableReinitialize
       onSubmit={async (values) => {
         const { email, password } = values;
@@ -69,7 +59,7 @@ const RegisterForm = ({
         if (registerStep === 1) {
           const result = await isEmailExistsInDB!(email);
           if (result.data.isExist) {
-            setRegisterMsgErr("Email déja existant");
+            setRegisterMsgErr(t("register.emailExists"));
             return;
           }
           setRegisterMsgErr("");
@@ -110,159 +100,124 @@ const RegisterForm = ({
         values,
         errors,
         submitCount,
+        isSubmitting,
       }) => (
-        <>
-          {/* ERROR MESSAGE */}
-          {activeBioErrMsg !== "" && (
-            <View style={authStyles.errorMsgContainer}>
-              <Text style={[authStyles.errorMsgText, { fontWeight: "bold" }]}>
-                {activeBioErrMsg}
-              </Text>
-            </View>
-          )}
-          {registerMsgErr !== "" && (
-            <View style={authStyles.errorMsgContainer}>
-              <Text style={[authStyles.errorMsgText, { fontWeight: "bold" }]}>
-                {registerMsgErr}
-              </Text>
-            </View>
-          )}
-
-          {/* STEP 1 */}
-          {registerStep == 1 && (
+        <AuthForm
+          actions={
             <>
-              <View style={authStyles.inputContainer}>
-                <TextInput
-                  autoCapitalize="none"
-                  style={authStyles.input}
-                  placeholder="Email"
-                  placeholderTextColor={COLORS.lightBlue}
-                  keyboardType="email-address"
-                  value={values.email}
-                  onBlur={() => setFieldTouched("email")}
-                  onChangeText={handleChange("email")}
-                  onChange={() => setRegisterMsgErr("")}
-                />
-              </View>
-              {(touched.email || submitCount > 0) && errors.email && (
-                <View style={authStyles.errorMsgContainer}>
-                  <Text style={authStyles.errorMsgText}>{errors.email}</Text>
+              <Button
+                title={registerStep === REGISTER_STEPS ? t("register.submit") : t("common:actions.continue")}
+                size="lg"
+                fullWidth
+                loading={isSubmitting}
+                onPress={() => handleSubmit()}
+              />
+              {registerStep === 1 && (
+                <View style={[styles.row, { gap: spacing.xs }]}>
+                  <AppText variant="callout" color="textSecondary">
+                    {t("register.haveAccount")}
+                  </AppText>
+                  <Button
+                    title={t("shared.signIn")}
+                    variant="ghost"
+                    onPress={() => navigation.navigate("Login", undefined, { pop: true })}
+                  />
                 </View>
               )}
             </>
+          }
+        >
+          <AuthBanner message={registerMsgErr} />
+
+          {registerStep === 1 && (
+            <TextField
+              label={t("shared.email")}
+              placeholder={t("shared.emailPlaceholder")}
+              icon="mail-outline"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              keyboardType="email-address"
+              returnKeyType="next"
+              value={values.email}
+              onBlur={() => setFieldTouched("email")}
+              onChangeText={(text) => {
+                handleChange("email")(text);
+                setRegisterMsgErr("");
+              }}
+              onSubmitEditing={() => handleSubmit()}
+              error={(touched.email || submitCount > 0) && translateMessage(errors.email)}
+            />
           )}
 
-          {/* STEP 2 */}
           {registerStep > 1 && registerStep < 4 && (
-            <>
-              <View style={authStyles.inputContainer}>
-                <TextInput
-                  style={authStyles.input}
-                  placeholder="Mot de passe Maitre"
-                  placeholderTextColor={COLORS.lightBlue}
-                  keyboardType="default"
-                  secureTextEntry={!showPasswordOne}
-                  value={values.password}
-                  onBlur={() => setFieldTouched("password")}
-                  onChangeText={handleChange("password")}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowPasswordOne(!showPasswordOne)}
-                >
-                  <Entypo
-                    name={showPasswordOne ? "eye" : "eye-with-line"}
-                    size={30}
-                    color="black"
-                  />
-                </TouchableOpacity>
-              </View>
-              {(touched.password || submitCount > 0) && errors.password && (
-                <View style={authStyles.errorMsgContainer}>
-                  <Text style={authStyles.errorMsgText}>{errors.password}</Text>
-                </View>
-              )}
-            </>
+            <View style={{ gap: spacing.sm }}>
+              <TextField
+                label={t("shared.masterPassword")}
+                icon="lock-closed-outline"
+                secureToggle
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                returnKeyType="next"
+                value={values.password}
+                onBlur={() => setFieldTouched("password")}
+                onChangeText={handleChange("password")}
+                onSubmitEditing={() => handleSubmit()}
+                error={(touched.password || submitCount > 0) && translateMessage(errors.password)}
+              />
+              <StrengthMeter password={values.password} />
+            </View>
           )}
 
-          {/* STEP 3 */}
-          {registerStep == 3 && (
-            <>
-              <View style={authStyles.inputContainer}>
-                <TextInput
-                  style={authStyles.input}
-                  placeholder="Confirmer le mot de passe"
-                  placeholderTextColor={COLORS.lightBlue}
-                  keyboardType="default"
-                  secureTextEntry={!showPasswordTwo}
-                  value={values.confirmPassword}
-                  onBlur={() => setFieldTouched("confirmPassword")}
-                  onChangeText={handleChange("confirmPassword")}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowPasswordTwo(!showPasswordTwo)}
-                >
-                  <Entypo
-                    name={showPasswordTwo ? "eye" : "eye-with-line"}
-                    size={30}
-                    color="black"
-                  />
-                </TouchableOpacity>
-              </View>
-              {(touched.confirmPassword || submitCount > 0) &&
-                errors.confirmPassword && (
-                  <View style={authStyles.errorMsgContainer}>
-                    <Text style={authStyles.errorMsgText}>
-                      {errors.confirmPassword}
-                    </Text>
-                  </View>
-                )}
-            </>
+          {registerStep === 3 && (
+            <TextField
+              label={t("shared.confirmPassword")}
+              icon="lock-closed-outline"
+              secureToggle
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="go"
+              value={values.confirmPassword}
+              onBlur={() => setFieldTouched("confirmPassword")}
+              onChangeText={handleChange("confirmPassword")}
+              onSubmitEditing={() => handleSubmit()}
+              error={(touched.confirmPassword || submitCount > 0) && translateMessage(errors.confirmPassword)}
+            />
           )}
 
-          {/* STEP 4 */}
-          {registerStep == 4 && (
-            <View style={authStyles.inputBioContainer}>
-              <View style={authStyles.inputBioLabel}>
-                <Text style={authStyles.registerStepDescriptionText}>
-                  Déverrouillage Biométrique
-                </Text>
-                <Text style={{ marginTop: 10, fontStyle: "italic" }}>
-                  Dévérrouillez l'application par emprunte biométrique
-                </Text>
+          {registerStep === 4 && (
+            <Card style={[styles.row, styles.bioCard, { gap: spacing.md }]}>
+              <View style={styles.bioText}>
+                <AppText variant="headline">{t("register.biometrics.title")}</AppText>
+                <AppText variant="callout" color="textSecondary">
+                  {t("register.biometrics.description")}
+                </AppText>
               </View>
               <Switch
-                trackColor={{ false: COLORS.blue, true: COLORS.blue }}
-                thumbColor={activeBio ? COLORS.success : COLORS.failure}
+                accessibilityLabel={t("register.biometrics.switchLabel")}
+                trackColor={{ false: colors.borderStrong, true: colors.primary }}
+                thumbColor={colors.surface}
+                ios_backgroundColor={colors.borderStrong}
                 onValueChange={() => setActiveBio(!activeBio)}
                 value={activeBio}
               />
-            </View>
+            </Card>
           )}
-
-          {/* BTN SESSION */}
-          <View style={authStyles.buttonWrapper}>
-            <ButtonForm
-              title={registerStep > 1 ? "RETOUR" : "CONNEXION"}
-              action={() => {
-                registerStep > 1
-                  ? setRegisterStep(registerStep - 1)
-                  : navigation.navigate("Login");
-              }}
-              color={COLORS.blue}
-              bgColor={COLORS.light}
-            />
-
-            <ButtonForm
-              title={registerStep === 4 ? "CONNEXION" : "CONTINUER"}
-              action={() => handleSubmit()}
-              color={COLORS.light}
-              bgColor={COLORS.blue}
-            />
-          </View>
-        </>
+        </AuthForm>
       )}
     </Formik>
   );
 };
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap" },
+  bioCard: { justifyContent: "space-between", flexWrap: "nowrap" },
+  bioText: { flex: 1, gap: 4 },
+});
 
 export default RegisterForm;

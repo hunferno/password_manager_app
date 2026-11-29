@@ -30,7 +30,16 @@ yarn-error.*
 
 # local env files
 config/.env*
+.env
 .env*.local
+!.env.example
 
 # typescript
 *.tsbuildinfo
+
+# Dossiers natifs générés par expo prebuild (CNG)
+/ios
+/android
+
+# Couverture de tests
+coverage/

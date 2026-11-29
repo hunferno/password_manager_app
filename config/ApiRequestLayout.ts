@@ -1,8 +1,18 @@
-import axios, { AxiosError, AxiosRequestConfig } from "axios";
+import axios, { type AxiosError, type AxiosRequestConfig, isAxiosError } from "axios";
+import i18n from "../i18n";
 
-const BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ??
-  "http://187.77.174.91:6002/api"; // fallback local dev URL
+/**
+ * URL de l'API, fournie par la variable EXPO_PUBLIC_API_URL
+ * (fichier .env à la racine en local, variables d'environnement EAS en build).
+ * Voir .env.example.
+ */
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+
+if (!BASE_URL) {
+  console.error(
+    "EXPO_PUBLIC_API_URL n'est pas définie : copiez .env.example en .env et renseignez l'URL de l'API."
+  );
+}
 
 export const axiosAPI = axios.create({
   baseURL: BASE_URL,
@@ -16,7 +26,7 @@ const buildAuthHeaders = (token?: string): AxiosRequestConfig["headers"] =>
     : undefined;
 
 const normalizeError = (error: unknown): Error => {
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     const axiosError = error as AxiosError<{ message?: string }>;
     const message =
       axiosError.response?.data?.message ??
@@ -29,7 +39,7 @@ const normalizeError = (error: unknown): Error => {
     return error;
   }
 
-  return new Error("Une erreur réseau est survenue");
+  return new Error(i18n.t("errors:network"));
 };
 
 export async function axiosGetAPI<T = unknown>(

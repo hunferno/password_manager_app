@@ -1,20 +1,26 @@
 import { useContext, useEffect } from "react";
 import { LogBox, Platform } from "react-native";
-import "react-native-gesture-handler";
-import { configureReanimatedLogger } from "react-native-reanimated";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as NavigationBar from "expo-navigation-bar";
+import * as SplashScreen from "expo-splash-screen";
 import { AuthContext, AuthProvider } from "./context/authContext";
 import Navigation from "./Navigation";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
-import Toast from "react-native-toast-message";
-
-// Désactive le warning "Reading from value during component render" émis par
-// @gorhom/bottom-sheet (lecture de shared values pendant le rendu).
-configureReanimatedLogger({ strict: false });
+import { ThemedToast } from "./components/ui";
+import DesignSystemGallery from "./screens/dev/DesignSystemGallery";
+import "./i18n";
+import { LanguageProvider } from "./i18n/LanguageProvider";
+import { ThemeProvider, useAppFonts } from "./theme";
 
 // Masque le warning de dépréciation InteractionManager (provenant d'une dépendance).
 LogBox.ignoreLogs(["InteractionManager has been deprecated"]);
+
+// Garde le splash affiché tant que les polices ne sont pas chargées.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** Galerie des composants, en dev uniquement : EXPO_PUBLIC_DESIGN_GALLERY=1. */
+const SHOW_DESIGN_GALLERY =
+  __DEV__ && process.env.EXPO_PUBLIC_DESIGN_GALLERY === "1";
 
 /** Réapplique la barre de navigation masquée à chaque changement d'état (connexion, déconnexion, redirection). */
 function KeepNavBarHidden() {
@@ -30,15 +36,31 @@ function KeepNavBarHidden() {
 }
 
 export default function App() {
+  const fontsReady = useAppFonts();
+
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [fontsReady]);
+
+  if (!fontsReady) return null;
+
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <BottomSheetModalProvider>
-        <AuthProvider>
-          <KeepNavBarHidden />
-          <Navigation />
-        </AuthProvider>
-      </BottomSheetModalProvider>
-      <Toast />
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <LanguageProvider>
+        <ThemeProvider>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            {SHOW_DESIGN_GALLERY ? (
+              <DesignSystemGallery />
+            ) : (
+              <AuthProvider>
+                <KeepNavBarHidden />
+                <Navigation />
+              </AuthProvider>
+            )}
+            <ThemedToast />
+          </GestureHandlerRootView>
+        </ThemeProvider>
+      </LanguageProvider>
+    </SafeAreaProvider>
   );
 }

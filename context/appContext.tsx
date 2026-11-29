@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
+import i18n from "../i18n";
 import {
   axiosDeleteAPI,
   axiosGetAPI,
@@ -25,7 +26,7 @@ interface AppContextValue {
   onSearchItems: (search: string) => Promise<ApiResult<unknown>>;
   onUpdateIdentification: (
     id: string,
-    data: IdentificationType
+    data: Partial<IdentificationType>
   ) => Promise<ApiResult<unknown>>;
   onDeleteIdentification: (id: string) => Promise<ApiResult<unknown>>;
   onUpdateUser: (data: {
@@ -37,14 +38,14 @@ interface AppContextValue {
   onSearchSecureText: (search: string) => Promise<ApiResult<unknown>>;
   onUpdateSecureText: (
     id: string,
-    data: SecureTextType
+    data: Partial<SecureTextType>
   ) => Promise<ApiResult<unknown>>;
   onDeleteSecureText: (id: string) => Promise<ApiResult<unknown>>;
 }
 
 const buildAuthMissingError = (): ApiErrorResponse => ({
   error: true,
-  message: "Clé d'authentification non trouvée.",
+  message: i18n.t("errors:authMissing"),
 });
 
 const buildApiError = (error: unknown): ApiErrorResponse => ({
@@ -52,7 +53,7 @@ const buildApiError = (error: unknown): ApiErrorResponse => ({
   message:
     error instanceof Error
       ? error.message
-      : "Une erreur est survenue lors de l'appel au serveur.",
+      : i18n.t("common:errors.server"),
 });
 
 export const AppContext = createContext<AppContextValue>({
@@ -130,7 +131,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       const result = await axiosGetAPI(
-        `/identification/search/${search}`,
+        `/identification/search/${encodeURIComponent(search)}`,
         token
       );
       return result;
@@ -141,7 +142,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const updateIdentification = async (
     id: string,
-    data: IdentificationType
+    data: Partial<IdentificationType>
   ): Promise<ApiResult<unknown>> => {
     const token = await SecureStore.getItemAsync("jwt_token");
 
@@ -253,7 +254,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
 
     try {
-      const result = await axiosGetAPI(`/securetext/search/${search}`, token);
+      const result = await axiosGetAPI(`/securetext/search/${encodeURIComponent(search)}`, token);
       return result;
     } catch (error) {
       return buildApiError(error);
@@ -262,7 +263,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const updateSecureText = async (
     id: string,
-    data: SecureTextType
+    data: Partial<SecureTextType>
   ): Promise<ApiResult<unknown>> => {
     const token = await SecureStore.getItemAsync("jwt_token");
 

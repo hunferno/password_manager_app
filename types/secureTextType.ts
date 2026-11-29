@@ -3,4 +3,7 @@ export type SecureTextType = {
   title: string;
   text: string;
   category?: string;
+  favorite?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };

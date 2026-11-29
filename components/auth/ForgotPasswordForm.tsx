@@ -1,25 +1,17 @@
-import { View, Text, TextInput, TouchableOpacity } from "react-native";
-import React, { useContext, useState } from "react";
 import { Formik } from "formik";
-import { authStyles } from "../../styles/auth/authStyles";
-import { COLORS } from "../../assets/COLORS";
-import ButtonForm from "./ButtonForm";
-import { AuthContext } from "../../context/authContext";
-import { forgotPasswordFormStruct } from "../../models/forgotPasswordFormStruct";
-import { Entypo } from "@expo/vector-icons";
+import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { AuthContext } from "../../context/authContext";
+import { translateMessage } from "../../i18n";
+import { forgotPasswordFormStruct } from "../../models/forgotPasswordFormStruct";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
-
-function isApiError(
-  value: unknown
-): value is { error: true; message: string } {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    "error" in value &&
-    (value as { error: unknown }).error === true
-  );
-}
+import { useTheme } from "../../theme";
+import { Button, StrengthMeter, TextField } from "../ui";
+import { AuthBanner } from "./AuthBanner";
+import { AuthForm } from "./AuthLayout";
+import { isApiError } from "./isApiError";
 
 type ForgotPasswordFormProps = {
   navigation: NativeStackNavigationProp<AuthStackParamList>;
@@ -29,16 +21,15 @@ type ForgotPasswordFormProps = {
 };
 
 const ForgotPasswordForm = ({
-  navigation,
   email,
   setForgetPswStep,
   setForgotPasswordMsgSuccess,
 }: ForgotPasswordFormProps) => {
   const { onResetPassword } = useContext(AuthContext);
+  const { spacing } = useTheme();
+  const { t } = useTranslation("auth");
 
   const [forgotPasswordMsgErr, setForgotPasswordMsgErr] = useState("");
-  const [showPasswordOne, setShowPasswordOne] = useState(false);
-  const [showPasswordTwo, setShowPasswordTwo] = useState(false);
 
   return (
     <Formik
@@ -57,87 +48,54 @@ const ForgotPasswordForm = ({
         }
 
         const successResult = result as { message?: string };
-        setForgotPasswordMsgSuccess(
-          successResult?.message ?? "Mot de passe mis à jour."
-        );
+        setForgotPasswordMsgSuccess(successResult?.message ?? t("forgotPassword.successFallback"));
         setForgetPswStep(3);
       }}
     >
-      {({ handleChange, handleSubmit, values, errors }) => (
-        <>
-          {forgotPasswordMsgErr !== "" && (
-            <View style={authStyles.errorMsgContainer}>
-              <Text style={[authStyles.errorMsgText, { fontWeight: "bold" }]}>
-                {forgotPasswordMsgErr}
-              </Text>
-            </View>
-          )}
-
-          <>
-            <View style={authStyles.inputContainer}>
-              <TextInput
-                style={authStyles.input}
-                placeholder="Mot de passe Maitre"
-                placeholderTextColor={COLORS.lightBlue}
-                keyboardType="default"
-                secureTextEntry={!showPasswordOne}
-                value={values.password}
-                onChangeText={handleChange("password")}
-              />
-              <TouchableOpacity
-                onPress={() => setShowPasswordOne(!showPasswordOne)}
-              >
-                <Entypo
-                  name={showPasswordOne ? "eye" : "eye-with-line"}
-                  size={30}
-                  color="black"
-                />
-              </TouchableOpacity>
-            </View>
-            {errors.password && (
-              <View style={authStyles.errorMsgContainer}>
-                <Text style={authStyles.errorMsgText}>{errors.password}</Text>
-              </View>
-            )}
-
-            <View style={authStyles.inputContainer}>
-              <TextInput
-                style={authStyles.input}
-                placeholder="Confirmer le mot de passe"
-                placeholderTextColor={COLORS.lightBlue}
-                keyboardType="default"
-                secureTextEntry={!showPasswordTwo}
-                value={values.confirmPassword}
-                onChangeText={handleChange("confirmPassword")}
-              />
-              <TouchableOpacity
-                onPress={() => setShowPasswordTwo(!showPasswordTwo)}
-              >
-                <Entypo
-                  name={showPasswordTwo ? "eye" : "eye-with-line"}
-                  size={30}
-                  color="black"
-                />
-              </TouchableOpacity>
-            </View>
-            {errors.confirmPassword && (
-              <View style={authStyles.errorMsgContainer}>
-                <Text style={authStyles.errorMsgText}>
-                  {errors.confirmPassword}
-                </Text>
-              </View>
-            )}
-          </>
-
-          <View style={authStyles.buttonWrapper}>
-            <ButtonForm
-              title="ENVOYER"
-              action={handleSubmit}
-              color={COLORS.light}
-              bgColor={COLORS.blue}
+      {({ handleChange, handleSubmit, values, errors, isSubmitting }) => (
+        <AuthForm
+          actions={
+            <Button
+              title={t("forgotPassword.reset")}
+              size="lg"
+              fullWidth
+              loading={isSubmitting}
+              onPress={() => handleSubmit()}
             />
+          }
+        >
+          <AuthBanner message={forgotPasswordMsgErr} />
+          <View style={{ gap: spacing.sm }}>
+            <TextField
+              label={t("shared.masterPassword")}
+              icon="lock-closed-outline"
+              secureToggle
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="new-password"
+              textContentType="newPassword"
+              returnKeyType="next"
+              value={values.password}
+              onChangeText={handleChange("password")}
+              error={translateMessage(errors.password)}
+            />
+            <StrengthMeter password={values.password} />
           </View>
-        </>
+          <TextField
+            label={t("shared.confirmPassword")}
+            icon="lock-closed-outline"
+            secureToggle
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            value={values.confirmPassword}
+            onChangeText={handleChange("confirmPassword")}
+            onSubmitEditing={() => handleSubmit()}
+            error={translateMessage(errors.confirmPassword)}
+          />
+        </AuthForm>
       )}
     </Formik>
   );

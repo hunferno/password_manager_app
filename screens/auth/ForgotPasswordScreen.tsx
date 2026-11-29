@@ -1,126 +1,91 @@
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
-import { Image } from "expo-image";
-import { StatusBar } from "expo-status-bar";
-import { authStyles } from "../../styles/auth/authStyles";
-import { useEffect, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { AuthForm, AuthLayout } from "../../components/auth/AuthLayout";
 import ForgotPasswordEmailForm from "../../components/auth/ForgotPasswordEmailForm";
 import ForgotPasswordForm from "../../components/auth/ForgotPasswordForm";
-import ButtonForm from "../../components/auth/ButtonForm";
-import { COLORS } from "../../assets/COLORS";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { Button } from "../../components/ui";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "../../theme";
 
-type ForgotPasswordScreenProps = NativeStackScreenProps<
-  AuthStackParamList,
-  "ForgotPassword"
->;
+type ForgotPasswordScreenProps = NativeStackScreenProps<AuthStackParamList, "ForgotPassword">;
 
-const ForgotPasswordScreen = ({
-  navigation,
-  route,
-}: ForgotPasswordScreenProps) => {
+const ForgotPasswordScreen = ({ navigation, route }: ForgotPasswordScreenProps) => {
+  const { colors, radius } = useTheme();
+  const { t } = useTranslation("auth");
   const email = route.params?.email;
+  const from = route.params?.from;
 
-  const [forgetPswStep, setForgetPswStep] = useState(
-    route.params?.from === "verificationCode" ? 2 : 1
-  );
+  const [forgetPswStep, setForgetPswStep] = useState(from === "verificationCode" ? 2 : 1);
   const [forgotPasswordMsgSuccess, setForgotPasswordMsgSuccess] = useState("");
-  const insets = useSafeAreaInsets();
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
 
-  useEffect(() => {
-    const show = Keyboard.addListener("keyboardDidShow", () =>
-      setKeyboardVisible(true)
-    );
-    const hide = Keyboard.addListener("keyboardDidHide", () =>
-      setKeyboardVisible(false)
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (route.params?.from === "verificationCode") {
-      setForgetPswStep(2);
-    }
-  }, [route.params?.from]);
+  // Arrivée depuis l'écran de vérification : on passe au choix du mot de passe.
+  // Ajustement pendant le rendu (et non dans un effet) pour éviter un rendu en cascade.
+  const [handledFrom, setHandledFrom] = useState(from);
+  if (from !== handledFrom) {
+    setHandledFrom(from);
+    if (from === "verificationCode") setForgetPswStep(2);
+  }
 
   const handleConnexion = () => {
-    navigation.navigate("Login", { fromPasswordUpdate: true });
+    navigation.navigate("Login", { fromPasswordUpdate: true }, { pop: true });
   };
 
+  const texts = {
+    1: {
+      title: t("forgotPassword.steps.email.title"),
+      subtitle: t("forgotPassword.steps.email.subtitle"),
+    },
+    2: {
+      title: t("forgotPassword.steps.password.title"),
+      subtitle: t("forgotPassword.steps.password.subtitle"),
+    },
+    3: {
+      title: t("forgotPassword.steps.done.title"),
+      subtitle: forgotPasswordMsgSuccess,
+    },
+  }[forgetPswStep] ?? { title: t("forgotPassword.steps.email.title"), subtitle: "" };
+
   return (
-    <KeyboardAvoidingView
-      style={authStyles.container}
-      behavior="padding"
-      keyboardVerticalOffset={-10}
+    <AuthLayout
+      title={texts.title}
+      subtitle={texts.subtitle}
+      onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
     >
-      <StatusBar style="light" />
-      <ScrollView
-        contentContainerStyle={[
-          authStyles.scrollContent,
-          {
-            paddingBottom: keyboardVisible ? 12 : 20 + insets.bottom,
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={authStyles.logoWrapper}>
-          <Image
-            source={require("../../assets/images/logo.png")}
-            contentFit="contain"
-            style={authStyles.logo}
-          />
-        </View>
+      {forgetPswStep === 1 && <ForgotPasswordEmailForm navigation={navigation} />}
 
-        <View style={{ paddingHorizontal: 25, marginVertical: 10 }}>
-          <Text style={authStyles.registerStepDescriptionText}>
-            {forgetPswStep == 1 &&
-              "Mot de passe oublié? Vérifions si nous vous connaissons..."}
-            {forgetPswStep == 2 &&
-              "... et pour finir, choisissez un mot de passe!"}
-            {forgetPswStep == 3 && forgotPasswordMsgSuccess}
-          </Text>
-        </View>
+      {forgetPswStep === 2 && (
+        <ForgotPasswordForm
+          navigation={navigation}
+          email={email}
+          setForgetPswStep={setForgetPswStep}
+          setForgotPasswordMsgSuccess={setForgotPasswordMsgSuccess}
+        />
+      )}
 
-        <View style={authStyles.formWrapper}>
-          {forgetPswStep === 1 && (
-            <ForgotPasswordEmailForm navigation={navigation} />
-          )}
-
-          {forgetPswStep === 2 && (
-            <ForgotPasswordForm
-              navigation={navigation}
-              email={email}
-              setForgetPswStep={setForgetPswStep}
-              setForgotPasswordMsgSuccess={setForgotPasswordMsgSuccess}
-            />
-          )}
-
-          {forgetPswStep === 3 && (
-            <View style={authStyles.buttonWrapper}>
-              <ButtonForm
-                title="CONNECTEZ-VOUS"
-                action={handleConnexion}
-                color={COLORS.light}
-                bgColor={COLORS.blue}
-              />
-            </View>
-          )}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      {forgetPswStep === 3 && (
+        <AuthForm
+          actions={
+            <Button title={t("shared.signIn")} size="lg" fullWidth onPress={handleConnexion} />
+          }
+        >
+          <View
+            style={[styles.successIcon, { borderRadius: radius.lg, backgroundColor: colors.successSoft }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Ionicons name="checkmark-circle" size={32} color={colors.success} />
+          </View>
+        </AuthForm>
+      )}
+    </AuthLayout>
   );
 };
+
+const styles = StyleSheet.create({
+  successIcon: { width: 64, height: 64, alignItems: "center", justifyContent: "center" },
+});
 
 export default ForgotPasswordScreen;
