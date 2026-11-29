@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type AxiosRequestConfig, isAxiosError } from "axios";
+import i18n from "../i18n";
 
 /**
  * URL de l'API, fournie par la variable EXPO_PUBLIC_API_URL
@@ -38,7 +39,7 @@ const normalizeError = (error: unknown): Error => {
     return error;
   }
 
-  return new Error("Une erreur réseau est survenue");
+  return new Error(i18n.t("errors:network"));
 };
 
 export async function axiosGetAPI<T = unknown>(

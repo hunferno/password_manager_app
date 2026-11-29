@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
@@ -9,26 +10,16 @@ import type { AuthStackParamList } from "../../navigators/AuthNavigator";
 
 type RegisterScreenProps = NativeStackScreenProps<AuthStackParamList, "Register">;
 
-const STEP_TEXTS: Record<number, { title: string; subtitle: string }> = {
-  1: {
-    title: "Créer un compte",
-    subtitle: "Commençons par votre adresse email.",
-  },
-  2: {
-    title: "Mot de passe maître",
-    subtitle: "C'est votre allié le plus précieux : choisissez-le robuste et gardez-le pour vous.",
-  },
-  3: {
-    title: "Confirmation",
-    subtitle: "Bien reçu ! Saisissez-le à nouveau pour le confirmer.",
-  },
-  4: {
-    title: "Dernière touche",
-    subtitle: "Rendez l'application plus personnelle.",
-  },
-};
+/** Clés des textes de chaque étape (namespace « auth »). */
+const STEP_KEYS = {
+  1: "register.steps.email",
+  2: "register.steps.password",
+  3: "register.steps.confirm",
+  4: "register.steps.biometrics",
+} as const;
 
 const RegisterScreen = ({ navigation }: RegisterScreenProps) => {
+  const { t } = useTranslation("auth");
   const [registerStep, setRegisterStep] = useState(1);
   const authNavigation = navigation as unknown as NativeStackNavigationProp<AuthStackParamList>;
 
@@ -40,12 +31,12 @@ const RegisterScreen = ({ navigation }: RegisterScreenProps) => {
         ? () => navigation.goBack()
         : undefined;
 
-  const { title, subtitle } = STEP_TEXTS[registerStep] ?? STEP_TEXTS[1];
+  const stepKey = STEP_KEYS[registerStep as keyof typeof STEP_KEYS] ?? STEP_KEYS[1];
 
   return (
     <AuthLayout
-      title={title}
-      subtitle={subtitle}
+      title={t(`${stepKey}.title`)}
+      subtitle={t(`${stepKey}.subtitle`)}
       onBack={handleBack}
       step={{ current: registerStep, total: REGISTER_STEPS }}
     >

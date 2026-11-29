@@ -1,7 +1,7 @@
 import * as Yup from "yup";
 
 const forgotPasswordEmailFormStructSchema = Yup.object().shape({
-  email: Yup.string().email("Vérifiez le format de votre email").required("Champ obligatoire"),
+  email: Yup.string().email("validation:email.invalidFormat").required("validation:required"),
 });
 
 export type ForgotPasswordEmailFormValues = Yup.InferType<typeof forgotPasswordEmailFormStructSchema>;

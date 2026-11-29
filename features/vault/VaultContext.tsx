@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { AppContext } from "../../context/appContext";
+import i18n from "../../i18n";
 import type { IdentificationType } from "../../types/identificationType";
 import type { SecureTextType } from "../../types/secureTextType";
 import {
@@ -42,7 +43,7 @@ const errorMessage = (value: unknown): string | null =>
   typeof value === "object" &&
   "error" in value &&
   (value as { error: unknown }).error === true
-    ? String((value as { message?: unknown }).message ?? "Une erreur est survenue.")
+    ? String((value as { message?: unknown }).message ?? i18n.t("common:errors.generic"))
     : null;
 
 const toResult = (value: unknown): Result => {

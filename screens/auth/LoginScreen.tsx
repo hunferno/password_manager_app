@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
@@ -9,18 +10,14 @@ import type { AuthStackParamList } from "../../navigators/AuthNavigator";
 
 type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, "Login">;
 
-const STEP_TEXTS: Record<number, { title: string; subtitle: string }> = {
-  1: {
-    title: "Connexion",
-    subtitle: "Entrez votre email pour accéder à votre coffre.",
-  },
-  2: {
-    title: "Bon retour",
-    subtitle: "Email reconnu. Entrez votre mot de passe maître.",
-  },
-};
+/** Clés des textes de chaque étape (namespace « auth »). */
+const STEP_KEYS = {
+  1: "login.steps.email",
+  2: "login.steps.password",
+} as const;
 
 const LoginScreen = ({ navigation, route }: LoginScreenProps) => {
+  const { t } = useTranslation("auth");
   const [loginStep, setLoginStep] = useState(1);
   const [resetFormKey, setResetFormKey] = useState(0);
   const authNavigation = navigation as unknown as NativeStackNavigationProp<AuthStackParamList>;
@@ -47,12 +44,12 @@ const LoginScreen = ({ navigation, route }: LoginScreenProps) => {
     }
   }
 
-  const { title, subtitle } = STEP_TEXTS[loginStep] ?? STEP_TEXTS[1];
+  const stepKey = STEP_KEYS[loginStep as keyof typeof STEP_KEYS] ?? STEP_KEYS[1];
 
   return (
     <AuthLayout
-      title={title}
-      subtitle={subtitle}
+      title={t(`${stepKey}.title`)}
+      subtitle={t(`${stepKey}.subtitle`)}
       onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
     >
       <LoginForm

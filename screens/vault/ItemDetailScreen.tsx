@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { Screen } from "../../components/layout/Screen";
 import toaster from "../../components/toaster";
@@ -17,7 +18,7 @@ import {
 import { useCopy } from "../../features/vault/useCopy";
 import { useVault } from "../../features/vault/VaultContext";
 import { itemTitle, type LoginItem } from "../../features/vault/vaultTypes";
-import { formatDateTimeFr } from "../../lib/utils/formatDate";
+import { formatDateTime } from "../../lib/utils/formatDate";
 import { generateTotp, parseTotpSecret, totpSecondsRemaining } from "../../lib/totp";
 import type { VaultStackParamList } from "../../navigators/appTypes";
 import { useTheme } from "../../theme";
@@ -42,6 +43,7 @@ function Field({ label, children, actions }: { label: string; children: ReactNod
 /** Code TOTP rafraîchi chaque seconde, ou texte brut si ce n'est pas une clé TOTP. */
 function TwoFactorField({ value }: { value: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation(["vault", "common"]);
   const copy = useCopy();
   const config = useMemo(() => parseTotpSecret(value), [value]);
   const [now, setNow] = useState(() => Date.now());
@@ -55,8 +57,8 @@ function TwoFactorField({ value }: { value: string }) {
   if (!config) {
     return (
       <Field
-        label="Code 2FA"
-        actions={<IconButton icon="copy-outline" accessibilityLabel="Copier le code 2FA" onPress={() => void copy(value, "Code 2FA")} />}
+        label={t("detail.fields.twoFA")}
+        actions={<IconButton icon="copy-outline" accessibilityLabel={t("detail.copyTwoFA")} onPress={() => void copy(value, t("detail.fields.twoFA"))} />}
       >
         <AppText selectable>{value}</AppText>
       </Field>
@@ -68,17 +70,17 @@ function TwoFactorField({ value }: { value: string }) {
   const pretty = code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
   return (
     <Field
-      label="Code 2FA"
+      label={t("detail.fields.twoFA")}
       actions={
         <View style={styles.fieldRow}>
-          <AppText variant="caption" color={remaining <= 5 ? "danger" : "textMuted"} accessibilityLabel={`${remaining} secondes restantes`}>
-            {remaining} s
+          <AppText variant="caption" color={remaining <= 5 ? "danger" : "textMuted"} accessibilityLabel={t("detail.secondsRemaining", { count: remaining })}>
+            {t("detail.seconds", { count: remaining })}
           </AppText>
-          <IconButton icon="copy-outline" accessibilityLabel="Copier le code 2FA" onPress={() => void copy(code, "Code 2FA")} />
+          <IconButton icon="copy-outline" accessibilityLabel={t("detail.copyTwoFA")} onPress={() => void copy(code, t("detail.fields.twoFA"))} />
         </View>
       }
     >
-      <AppText variant="mono" style={{ fontSize: 24, lineHeight: 30, color: colors.primary }} accessibilityLabel={`Code ${code.split("").join(" ")}`}>
+      <AppText variant="mono" style={{ fontSize: 24, lineHeight: 30, color: colors.primary }} accessibilityLabel={t("detail.codeA11y", { code: code.split("").join(" ") })}>
         {pretty}
       </AppText>
     </Field>
@@ -87,6 +89,7 @@ function TwoFactorField({ value }: { value: string }) {
 
 function LoginDetails({ item }: { item: LoginItem }) {
   const { spacing } = useTheme();
+  const { t } = useTranslation(["vault", "common"]);
   const copy = useCopy();
   const [revealed, setRevealed] = useState(false);
   const url = /^https?:\/\//i.test(item.url) ? item.url : `https://${item.url}`;
@@ -94,28 +97,28 @@ function LoginDetails({ item }: { item: LoginItem }) {
   return (
     <Card style={{ gap: spacing.lg }}>
       <Field
-        label="Identifiant"
-        actions={<IconButton icon="copy-outline" accessibilityLabel="Copier l'identifiant" onPress={() => void copy(item.username, "Identifiant")} />}
+        label={t("detail.fields.username")}
+        actions={<IconButton icon="copy-outline" accessibilityLabel={t("detail.copyUsername")} onPress={() => void copy(item.username, t("detail.fields.username"))} />}
       >
         <AppText selectable>{item.username}</AppText>
       </Field>
       <Field
-        label="Mot de passe"
+        label={t("detail.fields.password")}
         actions={
           <View style={styles.fieldRow}>
             <IconButton
               icon={revealed ? "eye-off-outline" : "eye-outline"}
-              accessibilityLabel={revealed ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              accessibilityLabel={revealed ? t("common:password.hide") : t("common:password.show")}
               onPress={() => setRevealed((v) => !v)}
             />
-            <IconButton icon="copy-outline" accessibilityLabel="Copier le mot de passe" onPress={() => void copy(item.password, "Mot de passe")} />
+            <IconButton icon="copy-outline" accessibilityLabel={t("detail.copyPassword")} onPress={() => void copy(item.password, t("detail.fields.password"))} />
           </View>
         }
       >
         {revealed ? (
           <PasswordText value={item.password} align="left" size={16} />
         ) : (
-          <AppText accessibilityLabel="Mot de passe masqué" style={{ letterSpacing: 3 }}>
+          <AppText accessibilityLabel={t("common:password.hidden")} style={{ letterSpacing: 3 }}>
             ••••••••••••
           </AppText>
         )}
@@ -123,8 +126,8 @@ function LoginDetails({ item }: { item: LoginItem }) {
       <StrengthMeter password={item.password} />
       {item.twoFACode ? <TwoFactorField value={item.twoFACode} /> : null}
       <Field
-        label="Site web"
-        actions={<IconButton icon="open-outline" accessibilityLabel="Ouvrir le site" onPress={() => void Linking.openURL(url)} />}
+        label={t("detail.fields.website")}
+        actions={<IconButton icon="open-outline" accessibilityLabel={t("detail.openWebsite")} onPress={() => void Linking.openURL(url)} />}
       >
         <AppText color="primary" numberOfLines={1}>
           {item.url}
@@ -136,6 +139,7 @@ function LoginDetails({ item }: { item: LoginItem }) {
 
 export default function ItemDetailScreen({ navigation, route }: Props) {
   const { spacing } = useTheme();
+  const { t } = useTranslation(["vault", "common"]);
   const { getItem, toggleFavorite, deleteItem } = useVault();
   const copy = useCopy();
   const item = getItem(route.params.kind, route.params.id);
@@ -143,24 +147,24 @@ export default function ItemDetailScreen({ navigation, route }: Props) {
   if (!item) {
     return (
       <Screen showBack>
-        <EmptyState icon="alert-circle-outline" title="Élément introuvable" description="Il a peut-être été supprimé." />
+        <EmptyState icon="alert-circle-outline" title={t("detail.notFound.title")} description={t("detail.notFound.description")} />
       </Screen>
     );
   }
 
   const confirmDelete = () =>
-    Alert.alert(`Supprimer « ${itemTitle(item)} » ?`, "Cette action est définitive.", [
-      { text: "Annuler", style: "cancel" },
+    Alert.alert(t("delete.title", { name: itemTitle(item) }), t("delete.message"), [
+      { text: t("common:actions.cancel"), style: "cancel" },
       {
-        text: "Supprimer",
+        text: t("common:actions.delete"),
         style: "destructive",
         onPress: async () => {
           const result = await deleteItem(item);
           if (result.ok) {
-            toaster("success", "Supprimé", `« ${itemTitle(item)} » a été supprimé.`);
+            toaster("success", t("delete.successTitle"), t("delete.successMessage", { name: itemTitle(item) }));
             navigation.goBack();
           } else {
-            toaster("error", "Suppression impossible", result.message);
+            toaster("error", t("delete.errorTitle"), result.message);
           }
         },
       },
@@ -175,12 +179,12 @@ export default function ItemDetailScreen({ navigation, route }: Props) {
             icon={item.favorite ? "star" : "star-outline"}
             color={item.favorite ? "warning" : "textSecondary"}
             haptic
-            accessibilityLabel={item.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+            accessibilityLabel={item.favorite ? t("favorites.remove") : t("favorites.add")}
             onPress={() => void toggleFavorite(item)}
           />
           <IconButton
             icon="create-outline"
-            accessibilityLabel="Modifier"
+            accessibilityLabel={t("common:actions.edit")}
             onPress={() => navigation.navigate(item.kind === "login" ? "EditLogin" : "EditNote", { id: item.id })}
           />
         </>
@@ -198,7 +202,7 @@ export default function ItemDetailScreen({ navigation, route }: Props) {
             <View style={styles.fieldRow}>
               <Ionicons name="document-text-outline" size={14} />
               <AppText variant="caption" color="textSecondary">
-                Note sécurisée
+                {t("secureNote")}
               </AppText>
             </View>
           )}
@@ -209,15 +213,15 @@ export default function ItemDetailScreen({ navigation, route }: Props) {
         ) : (
           <Card style={{ gap: spacing.md }}>
             <Field
-              label="Contenu"
+              label={t("detail.fields.content")}
               actions={
                 item.text ? (
-                  <IconButton icon="copy-outline" accessibilityLabel="Copier la note" onPress={() => void copy(item.text, "Note")} />
+                  <IconButton icon="copy-outline" accessibilityLabel={t("detail.copyNote")} onPress={() => void copy(item.text, t("detail.fields.note"))} />
                 ) : null
               }
             >
               <AppText selectable color={item.text ? "text" : "textMuted"}>
-                {item.text || "Cette note est vide."}
+                {item.text || t("detail.emptyNote")}
               </AppText>
             </Field>
           </Card>
@@ -227,18 +231,18 @@ export default function ItemDetailScreen({ navigation, route }: Props) {
           <View style={{ gap: spacing.xs }}>
             {item.updatedAt ? (
               <AppText variant="caption" color="textMuted">
-                Modifié le {formatDateTimeFr(item.updatedAt)}
+                {t("detail.updatedAt", { date: formatDateTime(item.updatedAt) })}
               </AppText>
             ) : null}
             {item.createdAt ? (
               <AppText variant="caption" color="textMuted">
-                Créé le {formatDateTimeFr(item.createdAt)}
+                {t("detail.createdAt", { date: formatDateTime(item.createdAt) })}
               </AppText>
             ) : null}
           </View>
         )}
 
-        <Button title="Supprimer" variant="secondary" icon="trash-outline" onPress={confirmDelete} />
+        <Button title={t("common:actions.delete")} variant="secondary" icon="trash-outline" onPress={confirmDelete} />
       </ScrollView>
     </Screen>
   );

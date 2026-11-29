@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
 import GeneratorScreen from "../screens/generator/GeneratorScreen";
 import HealthScreen from "../screens/health/HealthScreen";
 import ChangePasswordScreen from "../screens/settings/ChangePasswordScreen";
@@ -47,6 +48,7 @@ const ICONS: Record<keyof AppTabParamList, [IconName, IconName]> = {
 
 export default function AppTabs() {
   const { colors } = useTheme();
+  const { t } = useTranslation("ui");
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -60,10 +62,10 @@ export default function AppTabs() {
         ),
       })}
     >
-      <Tab.Screen name="VaultTab" component={VaultNavigator} options={{ title: "Coffre" }} />
-      <Tab.Screen name="GeneratorTab" component={GeneratorScreen} options={{ title: "Générer" }} />
-      <Tab.Screen name="HealthTab" component={HealthScreen} options={{ title: "Santé" }} />
-      <Tab.Screen name="SettingsTab" component={SettingsNavigator} options={{ title: "Réglages" }} />
+      <Tab.Screen name="VaultTab" component={VaultNavigator} options={{ title: t("tabs.vault") }} />
+      <Tab.Screen name="GeneratorTab" component={GeneratorScreen} options={{ title: t("tabs.generator") }} />
+      <Tab.Screen name="HealthTab" component={HealthScreen} options={{ title: t("tabs.health") }} />
+      <Tab.Screen name="SettingsTab" component={SettingsNavigator} options={{ title: t("tabs.settings") }} />
     </Tab.Navigator>
   );
 }

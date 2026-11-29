@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { useContext } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -15,6 +16,7 @@ type LaunchScreenProps = NativeStackScreenProps<AuthStackParamList, "Launch">;
 
 const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
   const { colors, radius, spacing, scheme } = useTheme();
+  const { t } = useTranslation("auth");
   const {
     biometricConnexion,
     isBiometricSupported,
@@ -49,7 +51,7 @@ const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
             Lockwords
           </AppText>
           <AppText variant="body" color="textSecondary" align="center">
-            L'application qui sécurise vos mots de passe. Dormez paisiblement.
+            {t("launch.tagline")}
           </AppText>
         </View>
 
@@ -57,7 +59,7 @@ const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
           {canUnlockWithBiometrics && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Déverrouiller avec la biométrie"
+              accessibilityLabel={t("launch.unlockWithBiometrics")}
               onPress={() => bioConnexion()}
               style={({ pressed }) => [
                 styles.bioButton,
@@ -73,12 +75,12 @@ const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
             >
               <Ionicons name="finger-print" size={22} color={colors.primary} />
               <AppText variant="bodyMedium" color="primary">
-                Déverrouiller
+                {t("launch.unlock")}
               </AppText>
             </Pressable>
           )}
           <Button
-            title="Créer un compte"
+            title={t("shared.createAccount")}
             size="lg"
             fullWidth
             onPress={() =>
@@ -86,7 +88,7 @@ const LaunchScreen = ({ navigation }: LaunchScreenProps) => {
             }
           />
           <Button
-            title="Se connecter"
+            title={t("shared.signIn")}
             variant="secondary"
             size="lg"
             fullWidth

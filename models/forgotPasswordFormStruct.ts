@@ -7,10 +7,10 @@ import {
 const forgotPasswordFormStructSchema = Yup.object().shape({
   password: Yup.string()
     .matches(STRONG_PASSWORD_REGEX, STRONG_PASSWORD_MESSAGE)
-    .required("Champ obligatoire"),
+    .required("validation:required"),
   confirmPassword: Yup.string()
-    .oneOf([Yup.ref("password")], "Les mots de passe doivent être identiques")
-    .required("Champ obligatoire"),
+    .oneOf([Yup.ref("password")], "validation:password.mismatch")
+    .required("validation:required"),
 });
 
 export type ForgotPasswordFormValues = Yup.InferType<typeof forgotPasswordFormStructSchema>;

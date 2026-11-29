@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
+import i18n from "../i18n";
 import {
   axiosDeleteAPI,
   axiosGetAPI,
@@ -44,7 +45,7 @@ interface AppContextValue {
 
 const buildAuthMissingError = (): ApiErrorResponse => ({
   error: true,
-  message: "Clé d'authentification non trouvée.",
+  message: i18n.t("errors:authMissing"),
 });
 
 const buildApiError = (error: unknown): ApiErrorResponse => ({
@@ -52,7 +53,7 @@ const buildApiError = (error: unknown): ApiErrorResponse => ({
   message:
     error instanceof Error
       ? error.message
-      : "Une erreur est survenue lors de l'appel au serveur.",
+      : i18n.t("common:errors.server"),
 });
 
 export const AppContext = createContext<AppContextValue>({

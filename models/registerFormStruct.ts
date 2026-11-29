@@ -5,16 +5,16 @@ import {
 } from "../lib/validation/passwordRules";
 
 const emailSchema = Yup.string()
-  .email("Inscrivez un email valide")
-  .required("Champ obligatoire");
+  .email("validation:email.invalidRegister")
+  .required("validation:required");
 
 const passwordSchema = Yup.string()
   .matches(STRONG_PASSWORD_REGEX, STRONG_PASSWORD_MESSAGE)
-  .required("Champ obligatoire");
+  .required("validation:required");
 
 const confirmPasswordSchema = Yup.string()
-  .oneOf([Yup.ref("password")], "Les mots de passe doivent être identiques")
-  .required("Champ obligatoire");
+  .oneOf([Yup.ref("password")], "validation:password.mismatch")
+  .required("validation:required");
 
 const registerFormStructSchema = Yup.object().shape({
   email: emailSchema,

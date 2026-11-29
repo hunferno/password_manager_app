@@ -1,5 +1,6 @@
 import { Formik } from "formik";
 import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Switch, View } from "react-native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
@@ -9,6 +10,7 @@ import {
   registerStep3Schema,
 } from "../../models/registerFormStruct";
 import { AuthContext } from "../../context/authContext";
+import { translateMessage } from "../../i18n";
 import type { AuthStackParamList } from "../../navigators/AuthNavigator";
 import { useTheme } from "../../theme";
 import { AppText, Button, Card, StrengthMeter, TextField } from "../ui";
@@ -41,6 +43,7 @@ const getValidationSchema = (registerStep: number) => {
 const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFormProps) => {
   const { isEmailExistsInDB, onRegister, activeBioConnexion } = useContext(AuthContext);
   const { colors, spacing } = useTheme();
+  const { t } = useTranslation(["auth", "common"]);
 
   const [activeBio, setActiveBio] = useState(true);
   const [registerMsgErr, setRegisterMsgErr] = useState("");
@@ -56,7 +59,7 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
         if (registerStep === 1) {
           const result = await isEmailExistsInDB!(email);
           if (result.data.isExist) {
-            setRegisterMsgErr("Email déja existant");
+            setRegisterMsgErr(t("register.emailExists"));
             return;
           }
           setRegisterMsgErr("");
@@ -103,7 +106,7 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
           actions={
             <>
               <Button
-                title={registerStep === REGISTER_STEPS ? "Créer mon compte" : "Continuer"}
+                title={registerStep === REGISTER_STEPS ? t("register.submit") : t("common:actions.continue")}
                 size="lg"
                 fullWidth
                 loading={isSubmitting}
@@ -112,10 +115,10 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
               {registerStep === 1 && (
                 <View style={[styles.row, { gap: spacing.xs }]}>
                   <AppText variant="callout" color="textSecondary">
-                    Déjà un compte ?
+                    {t("register.haveAccount")}
                   </AppText>
                   <Button
-                    title="Se connecter"
+                    title={t("shared.signIn")}
                     variant="ghost"
                     onPress={() => navigation.navigate("Login", undefined, { pop: true })}
                   />
@@ -128,8 +131,8 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
 
           {registerStep === 1 && (
             <TextField
-              label="Email"
-              placeholder="vous@exemple.fr"
+              label={t("shared.email")}
+              placeholder={t("shared.emailPlaceholder")}
               icon="mail-outline"
               autoCapitalize="none"
               autoCorrect={false}
@@ -144,14 +147,14 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
                 setRegisterMsgErr("");
               }}
               onSubmitEditing={() => handleSubmit()}
-              error={(touched.email || submitCount > 0) && errors.email}
+              error={(touched.email || submitCount > 0) && translateMessage(errors.email)}
             />
           )}
 
           {registerStep > 1 && registerStep < 4 && (
             <View style={{ gap: spacing.sm }}>
               <TextField
-                label="Mot de passe maître"
+                label={t("shared.masterPassword")}
                 icon="lock-closed-outline"
                 secureToggle
                 autoCapitalize="none"
@@ -163,7 +166,7 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
                 onBlur={() => setFieldTouched("password")}
                 onChangeText={handleChange("password")}
                 onSubmitEditing={() => handleSubmit()}
-                error={(touched.password || submitCount > 0) && errors.password}
+                error={(touched.password || submitCount > 0) && translateMessage(errors.password)}
               />
               <StrengthMeter password={values.password} />
             </View>
@@ -171,7 +174,7 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
 
           {registerStep === 3 && (
             <TextField
-              label="Confirmer le mot de passe"
+              label={t("shared.confirmPassword")}
               icon="lock-closed-outline"
               secureToggle
               autoCapitalize="none"
@@ -183,20 +186,20 @@ const RegisterForm = ({ registerStep, setRegisterStep, navigation }: RegisterFor
               onBlur={() => setFieldTouched("confirmPassword")}
               onChangeText={handleChange("confirmPassword")}
               onSubmitEditing={() => handleSubmit()}
-              error={(touched.confirmPassword || submitCount > 0) && errors.confirmPassword}
+              error={(touched.confirmPassword || submitCount > 0) && translateMessage(errors.confirmPassword)}
             />
           )}
 
           {registerStep === 4 && (
             <Card style={[styles.row, styles.bioCard, { gap: spacing.md }]}>
               <View style={styles.bioText}>
-                <AppText variant="headline">Déverrouillage biométrique</AppText>
+                <AppText variant="headline">{t("register.biometrics.title")}</AppText>
                 <AppText variant="callout" color="textSecondary">
-                  Déverrouillez l'application avec votre empreinte ou votre visage.
+                  {t("register.biometrics.description")}
                 </AppText>
               </View>
               <Switch
-                accessibilityLabel="Activer le déverrouillage biométrique"
+                accessibilityLabel={t("register.biometrics.switchLabel")}
                 trackColor={{ false: colors.borderStrong, true: colors.primary }}
                 thumbColor={colors.surface}
                 ios_backgroundColor={colors.borderStrong}

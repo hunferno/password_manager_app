@@ -8,6 +8,8 @@ import { AuthContext, AuthProvider } from "./context/authContext";
 import Navigation from "./Navigation";
 import { ThemedToast } from "./components/ui";
 import DesignSystemGallery from "./screens/dev/DesignSystemGallery";
+import "./i18n";
+import { LanguageProvider } from "./i18n/LanguageProvider";
 import { ThemeProvider, useAppFonts } from "./theme";
 
 // Masque le warning de dépréciation InteractionManager (provenant d'une dépendance).
@@ -44,19 +46,21 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          {SHOW_DESIGN_GALLERY ? (
-            <DesignSystemGallery />
-          ) : (
-            <AuthProvider>
-              <KeepNavBarHidden />
-              <Navigation />
-            </AuthProvider>
-          )}
-          <ThemedToast />
-        </GestureHandlerRootView>
-      </ThemeProvider>
+      <LanguageProvider>
+        <ThemeProvider>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            {SHOW_DESIGN_GALLERY ? (
+              <DesignSystemGallery />
+            ) : (
+              <AuthProvider>
+                <KeepNavBarHidden />
+                <Navigation />
+              </AuthProvider>
+            )}
+            <ThemedToast />
+          </GestureHandlerRootView>
+        </ThemeProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

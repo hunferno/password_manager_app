@@ -13,6 +13,7 @@ import {
 } from "react";
 import { AppState, type AppStateStatus, View } from "react-native";
 import { AuthContext } from "../../context/authContext";
+import i18n from "../../i18n";
 
 export const AUTO_LOCK_OPTIONS = [0, 1, 5, 15] as const;
 export type AutoLockMinutes = (typeof AUTO_LOCK_OPTIONS)[number];
@@ -125,8 +126,8 @@ export function LockProvider({ children, now = Date.now }: LockProviderProps) {
 
   const unlock = useCallback(async () => {
     const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: "Déverrouiller Lockwords",
-      cancelLabel: "Annuler",
+      promptMessage: i18n.t("lock:prompt"),
+      cancelLabel: i18n.t("common:actions.cancel"),
       disableDeviceFallback: true,
     });
     if (result.success) {

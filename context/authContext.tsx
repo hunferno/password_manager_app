@@ -4,6 +4,7 @@ import { axiosPostAPI, axiosAPI } from "../config/ApiRequestLayout";
 import * as SecureStore from "expo-secure-store";
 import * as LocalAuthentication from "expo-local-authentication";
 import toaster from "../components/toaster";
+import i18n from "../i18n";
 
 type AuthState = {
   token: string | null;
@@ -76,7 +77,7 @@ const buildApiError = (error: unknown): ApiErrorResponse => ({
   message:
     error instanceof Error
       ? error.message
-      : "Une erreur est survenue lors de l'appel au serveur.",
+      : i18n.t("common:errors.server"),
 });
 
 export const AuthContext = createContext<AuthContextValue>({
@@ -95,7 +96,7 @@ export const AuthContext = createContext<AuthContextValue>({
   isEmailExistsInDB: async () => ({
     data: { isExist: false },
     error: true,
-    message: "Fonction non implémentée.",
+    message: i18n.t("errors:notImplemented"),
   }),
   activeBioConnexion: async () => {},
   desactiveBioConnexion: async () => {},
@@ -136,7 +137,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           token: null,
           authenticated: false,
         });
-        toaster("error", "Erreur", "Votre session a expiré");
+        toaster("error", i18n.t("errors:sessionExpired.title"), i18n.t("errors:sessionExpired.message"));
         return;
       }
 
@@ -160,9 +161,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const biometricConnexion = async () => {
     const fingerprintAuth = await LocalAuthentication.authenticateAsync({
-      promptMessage: "Confirmez votre identité",
+      promptMessage: i18n.t("errors:biometric.prompt"),
       disableDeviceFallback: true,
-      cancelLabel: "ANNULER",
+      cancelLabel: i18n.t("errors:biometric.cancel"),
     });
 
     if (fingerprintAuth.success === true) {
@@ -170,7 +171,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         ...prevState,
         authenticated: true,
       }));
-      toaster("success", "Succès", "Connexion réussie");
+      toaster("success", i18n.t("errors:biometric.successTitle"), i18n.t("errors:biometric.successMessage"));
     } else {
       setAuthState((prevState) => ({
         ...prevState,
@@ -229,9 +230,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (typeof result.isExist !== "boolean") {
         const apiError = buildApiError(
-          new Error(
-            "Réponse du serveur invalide lors de la vérification de l'adresse e-mail."
-          )
+          new Error(i18n.t("errors:emailCheck.invalidResponse"))
         );
         return {
           data: { isExist: false },
@@ -252,8 +251,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         data: { isExist: false },
         error: apiError.error,
         message:
-          apiError.message ??
-          "Impossible de vérifier l'existence de l'adresse e-mail pour le moment.",
+          apiError.message ?? i18n.t("errors:emailCheck.unavailable"),
       };
     }
   };
@@ -290,15 +288,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           return {
             error: true,
             message:
-              data?.message ??
-              "Mot de passe incorrect. Veuillez réessayer.",
+              data?.message ?? i18n.t("errors:login.wrongPassword"),
           };
         }
         if (status === 403 && data?.code === "ACCOUNT_NOT_VERIFIED") {
           return {
             error: true,
             code: "ACCOUNT_NOT_VERIFIED",
-            message: data.message ?? "Vous n'avez pas confirmé votre email.",
+            message: data.message ?? i18n.t("errors:login.notVerified"),
           };
         }
       }
@@ -356,8 +353,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       ) {
         return {
           ...apiError,
-          message:
-            "Impossible d'envoyer l'email de vérification. Réessayez dans quelques instants ou vérifiez votre connexion internet.",
+          message: i18n.t("errors:verificationEmail.sendFailed"),
         };
       }
       return apiError;
