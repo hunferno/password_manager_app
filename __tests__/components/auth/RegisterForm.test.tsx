@@ -26,13 +26,13 @@ const setup = async (overrides = {}) => {
 
 /** Remplit les 3 premières étapes (email, mot de passe, confirmation). */
 const fillUntilLastStep = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(screen.getByPlaceholderText("Email"), "new@b.fr");
-  await user.press(screen.getByText("CONTINUER"));
-  await user.type(await screen.findByPlaceholderText("Mot de passe Maitre"), "Secret12!");
-  await user.press(screen.getByText("CONTINUER"));
-  await user.type(await screen.findByPlaceholderText("Confirmer le mot de passe"), "Secret12!");
-  await user.press(screen.getByText("CONTINUER"));
-  await screen.findByText("CONNEXION");
+  await user.type(screen.getByLabelText("Email"), "new@b.fr");
+  await user.press(screen.getByText("Continuer"));
+  await user.type(await screen.findByLabelText("Mot de passe maître"), "Secret12!");
+  await user.press(screen.getByText("Continuer"));
+  await user.type(await screen.findByLabelText("Confirmer le mot de passe"), "Secret12!");
+  await user.press(screen.getByText("Continuer"));
+  await screen.findByText("Créer mon compte");
 };
 
 describe("RegisterForm", () => {
@@ -41,8 +41,8 @@ describe("RegisterForm", () => {
       isEmailExistsInDB: jest.fn(async () => ({ data: { isExist: true } })),
     });
 
-    await user.type(screen.getByPlaceholderText("Email"), "a@b.fr");
-    await user.press(screen.getByText("CONTINUER"));
+    await user.type(screen.getByLabelText("Email"), "a@b.fr");
+    await user.press(screen.getByText("Continuer"));
 
     expect(await screen.findByText("Email déja existant")).toBeOnTheScreen();
   });
@@ -50,20 +50,20 @@ describe("RegisterForm", () => {
   it("refuse un mot de passe faible à l'étape 2", async () => {
     const { user } = await setup();
 
-    await user.type(screen.getByPlaceholderText("Email"), "new@b.fr");
-    await user.press(screen.getByText("CONTINUER"));
-    await user.type(await screen.findByPlaceholderText("Mot de passe Maitre"), "Password1");
-    await user.press(screen.getByText("CONTINUER"));
+    await user.type(screen.getByLabelText("Email"), "new@b.fr");
+    await user.press(screen.getByText("Continuer"));
+    await user.type(await screen.findByLabelText("Mot de passe maître"), "Password1");
+    await user.press(screen.getByText("Continuer"));
 
     expect(await screen.findByText(/Au minimum 8 caractères/)).toBeOnTheScreen();
-    expect(screen.queryByPlaceholderText("Confirmer le mot de passe")).toBeNull();
+    expect(screen.queryByLabelText("Confirmer le mot de passe")).toBeNull();
   });
 
   it("inscrit l'utilisateur, active la biométrie et ouvre la vérification", async () => {
     const { auth, navigation, user } = await setup();
 
     await fillUntilLastStep(user);
-    await user.press(screen.getByText("CONNEXION"));
+    await user.press(screen.getByText("Créer mon compte"));
 
     await waitFor(() => expect(auth.onRegister).toHaveBeenCalledWith("new@b.fr", "Secret12!"));
     expect(auth.activeBioConnexion).toHaveBeenCalled();
@@ -78,7 +78,7 @@ describe("RegisterForm", () => {
 
     await fillUntilLastStep(user);
     await fireEvent(screen.getByRole("switch"), "valueChange", false);
-    await user.press(screen.getByText("CONNEXION"));
+    await user.press(screen.getByText("Créer mon compte"));
 
     await waitFor(() => expect(auth.onRegister).toHaveBeenCalled());
     expect(auth.activeBioConnexion).not.toHaveBeenCalled();
@@ -90,21 +90,31 @@ describe("RegisterForm", () => {
     });
 
     await fillUntilLastStep(user);
-    await user.press(screen.getByText("CONNEXION"));
+    await user.press(screen.getByText("Créer mon compte"));
 
     expect(await screen.findByText("Utilisateur déjà existant")).toBeOnTheScreen();
     expect(navigation.navigate).not.toHaveBeenCalled();
   });
 
-  it("revient à l'étape précédente puis à la connexion", async () => {
+  it("affiche la jauge de robustesse sous le mot de passe", async () => {
+    const { user } = await setup();
+
+    await user.type(screen.getByLabelText("Email"), "new@b.fr");
+    await user.press(screen.getByText("Continuer"));
+    await user.type(await screen.findByLabelText("Mot de passe maître"), "Secret12!");
+
+    expect(screen.getByRole("progressbar", { name: /^Robustesse/ })).toBeOnTheScreen();
+  });
+
+  it("ouvre la connexion depuis l'étape email uniquement", async () => {
     const { navigation, user } = await setup();
 
-    await user.type(screen.getByPlaceholderText("Email"), "new@b.fr");
-    await user.press(screen.getByText("CONTINUER"));
-    await user.press(await screen.findByText("RETOUR"));
-    expect(await screen.findByPlaceholderText("Email")).toBeOnTheScreen();
-
-    await user.press(screen.getByText("CONNEXION"));
+    await user.press(screen.getByText("Se connecter"));
     expect(navigation.navigate).toHaveBeenCalledWith("Login", undefined, { pop: true });
+
+    await user.type(screen.getByLabelText("Email"), "new@b.fr");
+    await user.press(screen.getByText("Continuer"));
+    await screen.findByLabelText("Mot de passe maître");
+    expect(screen.queryByText("Se connecter")).toBeNull();
   });
 });

@@ -1,97 +1,58 @@
-import { useContext } from "react";
-import { NavigationContainer } from "@react-navigation/native";
-import { AuthContext } from "./context/authContext";
-import AppNavigator from "./navigators/AppNavigator";
-import AuthNavigator from "./navigators/AuthNavigator";
+import { DarkTheme, DefaultTheme, NavigationContainer, type Theme as NavTheme } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
+import { useContext, useMemo } from "react";
 import { AppProvider } from "./context/appContext";
-import {
-  type DrawerContentComponentProps,
-  DrawerItemList,
-  createDrawerNavigator,
-} from "@react-navigation/drawer";
-import { COLORS } from "./assets/COLORS";
-import { MaterialIcons } from "@expo/vector-icons";
-import { SafeAreaView } from "react-native-safe-area-context";
-import DrawerHeader from "./components/drawer/DrawerHeader";
-import { windowWidth } from "./assets/Dimensions";
-import Parametres from "./screens/app/Parametres";
-import ReactNativeInactivity from "react-native-inactivity";
-import toaster from "./components/toaster";
+import { AuthContext } from "./context/authContext";
+import { LockProvider } from "./features/lock/LockContext";
+import { LockOverlay } from "./features/lock/LockOverlay";
+import { VaultProvider } from "./features/vault/VaultContext";
+import AppTabs from "./navigators/AppTabs";
+import AuthNavigator from "./navigators/AuthNavigator";
+import { fontFamily, useTheme } from "./theme";
 
-const Drawer = createDrawerNavigator();
-const INACTIVITY_TIME = 1000 * 60 * 15;
+/** Thème React Navigation dérivé de nos tokens (fonds, cartes, bordures). */
+function useNavigationTheme(): NavTheme {
+  const { scheme, colors } = useTheme();
+  return useMemo(() => {
+    const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.danger,
+      },
+      fonts: {
+        regular: { fontFamily: fontFamily.regular, fontWeight: "400" },
+        medium: { fontFamily: fontFamily.medium, fontWeight: "500" },
+        bold: { fontFamily: fontFamily.semibold, fontWeight: "600" },
+        heavy: { fontFamily: fontFamily.bold, fontWeight: "700" },
+      },
+    };
+  }, [scheme, colors]);
+}
 
 const Navigation = () => {
-  const { authState, onLogout } = useContext(AuthContext);
-
-  const handleInactivity = async () => {
-    toaster("info", "Déconnexion", "Déconnexion pour inactivité");
-    await onLogout();
-  };
-
-  const drawerContent = (props: DrawerContentComponentProps) => (
-    <SafeAreaView style={{ flex: 1 }}>
-      <DrawerHeader />
-      <DrawerItemList {...props} />
-    </SafeAreaView>
-  );
+  const { authState } = useContext(AuthContext);
+  const navigationTheme = useNavigationTheme();
+  const { scheme } = useTheme();
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navigationTheme}>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       {authState.authenticated ? (
-        <ReactNativeInactivity
-          isActive={true}
-          onInactive={handleInactivity}
-          timeForInactivity={INACTIVITY_TIME}
-        >
-          <AppProvider>
-            <Drawer.Navigator
-              drawerContent={drawerContent}
-              screenOptions={{
-                drawerStyle: {
-                  backgroundColor: COLORS.grey,
-                  width: windowWidth * 0.6,
-                },
-                drawerLabelStyle: {
-                  color: COLORS.blue,
-                  fontSize: 16,
-                  fontWeight: "bold",
-                },
-                headerShown: false,
-              }}
-            >
-              <Drawer.Screen
-                name="Accueil"
-                component={AppNavigator}
-                options={{
-                  title: "Accueil",
-                  drawerIcon: () => (
-                    <MaterialIcons name="home" size={20} color={COLORS.blue} />
-                  ),
-                }}
-              />
-              <Drawer.Screen
-                name="Parametres"
-                component={Parametres}
-                options={{
-                  headerShown: true,
-                  headerStyle: {
-                    backgroundColor: COLORS.blue,
-                  },
-                  headerTintColor: COLORS.light,
-                  title: "Paramètres",
-                  drawerIcon: () => (
-                    <MaterialIcons
-                      name="settings"
-                      size={20}
-                      color={COLORS.blue}
-                    />
-                  ),
-                }}
-              />
-            </Drawer.Navigator>
-          </AppProvider>
-        </ReactNativeInactivity>
+        <AppProvider>
+          <VaultProvider>
+            <LockProvider>
+              <AppTabs />
+              <LockOverlay />
+            </LockProvider>
+          </VaultProvider>
+        </AppProvider>
       ) : (
         <AuthNavigator />
       )}

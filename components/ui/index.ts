@@ -6,6 +6,7 @@ export { Chip } from "./Chip";
 export { EmptyState } from "./EmptyState";
 export { IconButton } from "./IconButton";
 export { ListItem } from "./ListItem";
+export { PasswordText } from "./PasswordText";
 export { ListItemSkeleton, Skeleton } from "./Skeleton";
 export { StrengthMeter } from "./StrengthMeter";
 export { TextField } from "./TextField";

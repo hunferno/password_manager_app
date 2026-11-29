@@ -6,4 +6,7 @@ export type IdentificationType = {
   url: string;
   username: string;
   password: string;
+  favorite?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };

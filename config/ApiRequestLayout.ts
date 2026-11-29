@@ -1,4 +1,4 @@
-import axios, { AxiosError, AxiosRequestConfig } from "axios";
+import axios, { type AxiosError, type AxiosRequestConfig, isAxiosError } from "axios";
 
 /**
  * URL de l'API, fournie par la variable EXPO_PUBLIC_API_URL
@@ -25,7 +25,7 @@ const buildAuthHeaders = (token?: string): AxiosRequestConfig["headers"] =>
     : undefined;
 
 const normalizeError = (error: unknown): Error => {
-  if (axios.isAxiosError(error)) {
+  if (isAxiosError(error)) {
     const axiosError = error as AxiosError<{ message?: string }>;
     const message =
       axiosError.response?.data?.message ??
