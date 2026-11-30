@@ -14,7 +14,9 @@ export const createAuthValue = (overrides: Partial<AuthValue> = {}): AuthValue =
   onLogin: jest.fn(async () => ({ userInfo: {} })),
   onVerificationCode: jest.fn(async () => ({ message: "ok" })),
   onResendVerificationCode: jest.fn(async () => ({ message: "ok" })),
+  onForgotPassword: jest.fn(async () => ({ code: "RESET_CODE_SENT", message: "ok" })),
   onResetPassword: jest.fn(async () => ({ message: "ok" })),
+  onTokenRefreshed: jest.fn(async () => {}),
   isEmailExistsInDB: jest.fn(async () => ({ data: { isExist: true, isVerified: true } })),
   activeBioConnexion: jest.fn(async () => {}),
   desactiveBioConnexion: jest.fn(async () => {}),
@@ -32,6 +34,8 @@ export const createNavigation = () => {
     navigate: jest.fn(),
     goBack: jest.fn(),
     popTo: jest.fn(),
+    replace: jest.fn(),
+    canGoBack: jest.fn(() => true),
     setOptions: jest.fn(),
     addListener: jest.fn(() => jest.fn()),
   };

@@ -16,7 +16,7 @@ type ForgotPasswordEmailFormProps = {
 };
 
 const ForgotPasswordEmailForm = ({ navigation }: ForgotPasswordEmailFormProps) => {
-  const { onResendVerificationCode } = useContext(AuthContext);
+  const { onForgotPassword } = useContext(AuthContext);
   const { t } = useTranslation("auth");
 
   const [forgotPasswordMsgErr, setForgotPasswordMsgErr] = useState("");
@@ -29,7 +29,7 @@ const ForgotPasswordEmailForm = ({ navigation }: ForgotPasswordEmailFormProps) =
       onSubmit={async (values) => {
         const { email } = values;
 
-        const result = await onResendVerificationCode!(email);
+        const result = await onForgotPassword!(email);
 
         if (isApiError(result)) {
           setForgotPasswordMsgErr(result.message);

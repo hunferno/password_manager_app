@@ -71,17 +71,19 @@ describe("VerificationCodeScreen", () => {
     expect(Toast.show).toHaveBeenCalled();
   });
 
-  it("vérifie le code puis ouvre le choix du mot de passe en cas d'oubli", async () => {
+  it("transmet le code de réinitialisation à l'étape du nouveau mot de passe", async () => {
     const { auth, navigation, user } = await setup("forgotPassword");
 
     expect(screen.queryByText(/Dernière étape/)).toBeNull();
     await user.type(codeInput(), "654321");
     await user.press(screen.getByRole("button", { name: "Vérifier" }));
 
-    await waitFor(() => expect(auth.onVerificationCode).toHaveBeenCalledWith("a@b.fr", "654321"));
+    // Le code n'est vérifié par l'API qu'au changement du mot de passe.
+    expect(auth.onVerificationCode).not.toHaveBeenCalled();
     expect(navigation.replace).toHaveBeenCalledWith("ForgotPassword", {
       from: "verificationCode",
       email: "a@b.fr",
+      code: "654321",
     });
     expect(navigation.navigate).not.toHaveBeenCalled();
   });

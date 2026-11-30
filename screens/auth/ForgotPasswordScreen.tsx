@@ -16,6 +16,7 @@ const ForgotPasswordScreen = ({ navigation, route }: ForgotPasswordScreenProps) 
   const { colors, radius } = useTheme();
   const { t } = useTranslation("auth");
   const email = route.params?.email;
+  const code = route.params?.code;
   const from = route.params?.from;
 
   const [forgetPswStep, setForgetPswStep] = useState(from === "verificationCode" ? 2 : 1);
@@ -60,6 +61,7 @@ const ForgotPasswordScreen = ({ navigation, route }: ForgotPasswordScreenProps) 
         <ForgotPasswordForm
           navigation={navigation}
           email={email}
+          code={code}
           setForgetPswStep={setForgetPswStep}
           setForgotPasswordMsgSuccess={setForgotPasswordMsgSuccess}
         />

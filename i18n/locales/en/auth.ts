@@ -106,6 +106,7 @@ const auth: TranslationShape<typeof fr> = {
     sendCode: "Send code",
     reset: "Reset password",
     successFallback: "Password updated.",
+    enterNewCode: "Enter a new code",
   },
 };
 

@@ -25,22 +25,73 @@ const buildAuthHeaders = (token?: string): AxiosRequestConfig["headers"] =>
       }
     : undefined;
 
-const normalizeError = (error: unknown): Error => {
+type ApiErrorBody = { code?: string; message?: string; attemptsRemaining?: number };
+
+/** Erreur d'appel à l'API : message traduit + code stable renvoyé par le serveur. */
+export class ApiRequestError extends Error {
+  readonly code?: string;
+  readonly status?: number;
+  readonly attemptsRemaining?: number;
+
+  constructor(message: string, options: { code?: string; status?: number; attemptsRemaining?: number } = {}) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.code = options.code;
+    this.status = options.status;
+    this.attemptsRemaining = options.attemptsRemaining;
+  }
+}
+
+/**
+ * Message à afficher pour une réponse d'erreur : traduction du code si l'app le connaît,
+ * sinon message du serveur (en français).
+ */
+function messageFor(body: ApiErrorBody | undefined, fallback: string): string {
+  const key = body?.code ? `errors:api.${body.code}` : undefined;
+  const translate = i18n.t as unknown as (key: string, options?: Record<string, unknown>) => string;
+  let message = key && i18n.exists(key) ? translate(key) : body?.message ?? fallback;
+  if (body?.code === "OTP_INVALID" && typeof body.attemptsRemaining === "number") {
+    message = `${message} ${translate("errors:attemptsRemaining", { count: body.attemptsRemaining })}`;
+  }
+  return message;
+}
+
+export const normalizeError = (error: unknown): ApiRequestError => {
   if (isAxiosError(error)) {
-    const axiosError = error as AxiosError<{ message?: string }>;
-    const message =
-      axiosError.response?.data?.message ??
-      axiosError.response?.statusText ??
-      axiosError.message;
-    return new Error(message);
+    const axiosError = error as AxiosError<ApiErrorBody>;
+    const body = axiosError.response?.data;
+    const fallback = axiosError.response?.statusText || axiosError.message;
+    return new ApiRequestError(messageFor(body, fallback), {
+      code: body?.code,
+      status: axiosError.response?.status,
+      attemptsRemaining: body?.attemptsRemaining,
+    });
   }
 
-  if (error instanceof Error) {
-    return error;
-  }
-
-  return new Error(i18n.t("errors:network"));
+  if (error instanceof ApiRequestError) return error;
+  if (error instanceof Error) return new ApiRequestError(error.message);
+  return new ApiRequestError(i18n.t("errors:network"));
 };
+
+// Session expirée ou révoquée (mot de passe changé ailleurs) : l'app se déconnecte.
+const SESSION_ERROR_CODES = new Set(["TOKEN_INVALID", "UNAUTHENTICATED"]);
+let onUnauthorized: (() => void) | null = null;
+
+/** Enregistre l'action à lancer quand une requête authentifiée est refusée (401). */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
+axiosAPI.interceptors.response.use(undefined, (error: unknown) => {
+  if (isAxiosError(error)) {
+    const sentToken = Boolean(error.config?.headers?.Authorization);
+    const code = (error.response?.data as ApiErrorBody | undefined)?.code;
+    if (sentToken && error.response?.status === 401 && code && SESSION_ERROR_CODES.has(code)) {
+      onUnauthorized?.();
+    }
+  }
+  return Promise.reject(error);
+});
 
 export async function axiosGetAPI<T = unknown>(
   url: string,

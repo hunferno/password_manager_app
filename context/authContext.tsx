@@ -1,6 +1,11 @@
-import { createContext, ReactNode, useEffect, useState } from "react";
-import axios from "axios";
-import { axiosPostAPI, axiosAPI } from "../config/ApiRequestLayout";
+import { createContext, ReactNode, useEffect, useRef, useState } from "react";
+import {
+  ApiRequestError,
+  axiosAPI,
+  axiosPostAPI,
+  normalizeError,
+  setUnauthorizedHandler,
+} from "../config/ApiRequestLayout";
 import * as SecureStore from "expo-secure-store";
 import * as LocalAuthentication from "expo-local-authentication";
 import toaster from "../components/toaster";
@@ -14,6 +19,8 @@ type AuthState = {
 type ApiErrorResponse = {
   error: true;
   message: string;
+  /** Code d'erreur stable renvoyé par l'API (ex. OTP_EXPIRED). */
+  code?: string;
 };
 
 type ApiResult<T> = T | ApiErrorResponse;
@@ -61,10 +68,16 @@ interface AuthContextValue {
     otpCode: string
   ) => Promise<ApiResult<unknown>>;
   onResendVerificationCode: (email: string) => Promise<ApiResult<unknown>>;
+  /** Envoie un code de réinitialisation par e-mail (réponse identique si le compte n'existe pas). */
+  onForgotPassword: (email: string) => Promise<ApiResult<unknown>>;
+  /** Change le mot de passe avec le code reçu par e-mail. */
   onResetPassword: (
     email: string,
+    code: string,
     password: string
   ) => Promise<ApiResult<unknown>>;
+  /** Enregistre le nouveau jeton renvoyé par l'API (après un changement de mot de passe). */
+  onTokenRefreshed: (token: string) => Promise<void>;
   isEmailExistsInDB: (email: string) => Promise<EmailExistResult>;
   activeBioConnexion: () => Promise<void>;
   desactiveBioConnexion: () => Promise<void>;
@@ -78,6 +91,7 @@ const buildApiError = (error: unknown): ApiErrorResponse => ({
     error instanceof Error
       ? error.message
       : i18n.t("common:errors.server"),
+  ...(error instanceof ApiRequestError && error.code ? { code: error.code } : {}),
 });
 
 export const AuthContext = createContext<AuthContextValue>({
@@ -92,7 +106,9 @@ export const AuthContext = createContext<AuthContextValue>({
   onLogin: async () => buildApiError("Not implemented"),
   onVerificationCode: async () => buildApiError("Not implemented"),
   onResendVerificationCode: async () => buildApiError("Not implemented"),
+  onForgotPassword: async () => buildApiError("Not implemented"),
   onResetPassword: async () => buildApiError("Not implemented"),
+  onTokenRefreshed: async () => {},
   isEmailExistsInDB: async () => ({
     data: { isExist: false },
     error: true,
@@ -280,36 +296,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       return result;
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const status = error.response?.status;
-        const data = error.response?.data as { code?: string; message?: string } | undefined;
-
-        if (status === 401) {
-          return {
-            error: true,
-            message:
-              data?.message ?? i18n.t("errors:login.wrongPassword"),
-          };
-        }
-        if (status === 403 && data?.code === "ACCOUNT_NOT_VERIFIED") {
-          return {
-            error: true,
-            code: "ACCOUNT_NOT_VERIFIED",
-            message: data.message ?? i18n.t("errors:login.notVerified"),
-          };
-        }
+      // Message déjà traduit à partir du code renvoyé par l'API (INVALID_CREDENTIALS…).
+      const apiError = normalizeError(error);
+      if (apiError.code === "ACCOUNT_NOT_VERIFIED") {
+        return { error: true, code: "ACCOUNT_NOT_VERIFIED", message: apiError.message };
       }
+      return buildApiError(apiError);
+    }
+  };
+
+  const forgotPassword = async (email: string): Promise<ApiResult<unknown>> => {
+    try {
+      return await axiosPostAPI("/user/forgot_password", { email });
+    } catch (error) {
       return buildApiError(error);
     }
   };
 
   const resetPassword = async (
     email: string,
+    code: string,
     password: string
   ): Promise<ApiResult<unknown>> => {
     try {
       const result = await axiosPostAPI("/user/reset_password", {
         email,
+        code,
         password,
       });
       return result;
@@ -342,21 +354,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
       return result;
     } catch (error) {
-      const apiError = buildApiError(error);
-      const msg = apiError.message?.toLowerCase() ?? "";
-      if (
-        msg.includes("configuration") ||
-        msg.includes("serveur") ||
-        msg.includes("temporairement indisponible") ||
-        msg.includes("envoi") ||
-        msg.includes("email")
-      ) {
-        return {
-          ...apiError,
-          message: i18n.t("errors:verificationEmail.sendFailed"),
-        };
-      }
-      return apiError;
+      return buildApiError(error);
     }
   };
 
@@ -373,13 +371,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
+  const tokenRefreshed = async (token: string) => {
+    await SecureStore.setItemAsync("jwt_token", token);
+    setAuthState((previous) => ({ ...previous, token }));
+  };
+
+  // Session refusée par l'API (expirée ou révoquée) : déconnexion avec un message.
+  const authenticatedRef = useRef(authState.authenticated);
+  useEffect(() => {
+    authenticatedRef.current = authState.authenticated;
+  }, [authState.authenticated]);
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      if (!authenticatedRef.current) return;
+      authenticatedRef.current = false;
+      toaster("error", i18n.t("errors:sessionExpired.title"), i18n.t("errors:api.TOKEN_INVALID"));
+      void logout();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
   const value: AuthContextValue = {
     onRegister: register,
     onLogin: login,
     onLogout: logout,
     onResendVerificationCode: resendVerificationCode,
     onVerificationCode: verificationCode,
+    onForgotPassword: forgotPassword,
     onResetPassword: resetPassword,
+    onTokenRefreshed: tokenRefreshed,
     isEmailExistsInDB,
     activeBioConnexion,
     biometricConnexion,

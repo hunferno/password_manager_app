@@ -3,7 +3,7 @@ import { AuthContext } from "../../../context/authContext";
 import ForgotPasswordScreen from "../../../screens/auth/ForgotPasswordScreen";
 import { createAuthValue, createNavigation } from "../../test-utils/auth";
 
-type ForgotParams = { email?: string; from?: "verificationCode" };
+type ForgotParams = { email?: string; code?: string; from?: "verificationCode" };
 
 const setup = async (params: ForgotParams = {}, overrides = {}) => {
   const auth = createAuthValue(overrides);
@@ -28,7 +28,7 @@ describe("ForgotPasswordScreen", () => {
     await user.type(screen.getByLabelText("Email"), "a@b.fr");
     await user.press(screen.getByRole("button", { name: "Envoyer le code" }));
 
-    await waitFor(() => expect(auth.onResendVerificationCode).toHaveBeenCalledWith("a@b.fr"));
+    await waitFor(() => expect(auth.onForgotPassword).toHaveBeenCalledWith("a@b.fr"));
     expect(navigation.navigate).toHaveBeenCalledWith("VerificationCode", {
       email: "a@b.fr",
       destination: "forgotPassword",
@@ -45,7 +45,7 @@ describe("ForgotPasswordScreen", () => {
 
   it("après vérification : nouveau mot de passe, succès puis connexion", async () => {
     const { auth, navigation, user } = await setup(
-      { email: "a@b.fr", from: "verificationCode" },
+      { email: "a@b.fr", code: "654321", from: "verificationCode" },
       { onResetPassword: jest.fn(async () => ({ message: "Mot de passe modifié" })) }
     );
 
@@ -56,7 +56,7 @@ describe("ForgotPasswordScreen", () => {
     await user.press(screen.getByRole("button", { name: "Réinitialiser le mot de passe" }));
 
     expect(await screen.findByText("Mot de passe modifié")).toBeOnTheScreen();
-    expect(auth.onResetPassword).toHaveBeenCalledWith("a@b.fr", "Secret12!");
+    expect(auth.onResetPassword).toHaveBeenCalledWith("a@b.fr", "654321", "Secret12!");
 
     await user.press(screen.getByRole("button", { name: "Se connecter" }));
     expect(navigation.navigate).toHaveBeenCalledWith(
