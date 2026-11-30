@@ -1,5 +1,6 @@
 import MockAdapter from "axios-mock-adapter";
 import {
+  ApiRequestError,
   axiosAPI,
   axiosDeleteAPI,
   axiosGetAPI,
@@ -40,6 +41,14 @@ describe("ApiRequestLayout", () => {
   it("remonte le message d'erreur renvoyé par l'API", async () => {
     mock.onPost("/login").reply(401, { message: "Mot de passe incorrect" });
     await expect(axiosPostAPI("/login", {})).rejects.toThrow("Mot de passe incorrect");
+  });
+
+  it("traduit le code d'erreur et indique les essais restants", async () => {
+    mock.onPost("/user/register/verification").reply(400, { code: "OTP_INVALID", message: "Code faux", attemptsRemaining: 2 });
+    const error = (await axiosPostAPI("/user/register/verification", {}).catch((e: unknown) => e)) as ApiRequestError;
+    expect(error).toBeInstanceOf(ApiRequestError);
+    expect(error).toMatchObject({ code: "OTP_INVALID", status: 400, attemptsRemaining: 2 });
+    expect(error.message).toBe("Code incorrect. 2 essais restants");
   });
 
   it("se rabat sur le message d'axios quand l'API ne renvoie pas de message", async () => {

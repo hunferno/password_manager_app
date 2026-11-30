@@ -73,13 +73,13 @@ describe("AuthProvider - connexion", () => {
     expect(await SecureStore.getItemAsync("email")).toBe("a@b.fr");
   });
 
-  it("renvoie le message de l'API sur un 401", async () => {
-    mock.onPost("/user/login").reply(401, { message: "Mot de passe incorrect" });
+  it("traduit le code d'erreur de l'API sur un 401", async () => {
+    mock.onPost("/user/login").reply(401, { code: "INVALID_CREDENTIALS", message: "E-mail ou mot de passe incorrect." });
     const { result } = await renderAuth();
 
     const response = await result.current.onLogin("a@b.fr", "bad");
 
-    expect(response).toEqual({ error: true, message: "Mot de passe incorrect" });
+    expect(response).toEqual({ error: true, code: "INVALID_CREDENTIALS", message: "E-mail ou mot de passe incorrect." });
     expect(result.current.authState.authenticated).not.toBe(true);
   });
 
@@ -189,34 +189,81 @@ describe("AuthProvider - inscription et vérification", () => {
     mock
       .onPost("/user/register/verification", { email: "a@b.fr", receivedCode: "123456" })
       .reply(200, { message: "ok2" });
-    mock.onPost("/user/reset_password", { email: "a@b.fr", password: "p" }).reply(200, { message: "ok3" });
+    mock.onPost("/user/reset_password", { email: "a@b.fr", code: "654321", password: "p" }).reply(200, { message: "ok3" });
+    mock.onPost("/user/forgot_password", { email: "a@b.fr" }).reply(200, { code: "RESET_CODE_SENT", message: "ok4" });
     const { result } = await renderAuth();
 
     await expect(result.current.onRegister("a@b.fr", "p")).resolves.toEqual({ message: "ok1" });
     await expect(result.current.onVerificationCode("a@b.fr", "123456")).resolves.toEqual({
       message: "ok2",
     });
-    await expect(result.current.onResetPassword("a@b.fr", "p")).resolves.toEqual({
+    await expect(result.current.onResetPassword("a@b.fr", "654321", "p")).resolves.toEqual({
       message: "ok3",
+    });
+    await expect(result.current.onForgotPassword("a@b.fr")).resolves.toEqual({
+      code: "RESET_CODE_SENT",
+      message: "ok4",
     });
   });
 
-  it("reformule les erreurs d'envoi d'email au renvoi du code", async () => {
+  it("traduit les erreurs d'envoi de code à partir du code de l'API", async () => {
     const { result } = await renderAuth();
 
-    mock.onPost("/user/resendVerificationCode").replyOnce(503, {
-      message: "Service email temporairement indisponible",
-    });
-    const mailError = await result.current.onResendVerificationCode("a@b.fr");
-    expect(mailError).toEqual({
-      error: true,
-      message: expect.stringMatching(/^Impossible d'envoyer l'email de vérification/),
-    });
-
-    mock.onPost("/user/resendVerificationCode").replyOnce(403, { message: "Compte déjà vérifié" });
+    mock.onPost("/user/resendVerificationCode").replyOnce(503, { code: "EMAIL_SEND_FAILED", message: "SMTP" });
     await expect(result.current.onResendVerificationCode("a@b.fr")).resolves.toEqual({
       error: true,
-      message: "Compte déjà vérifié",
+      code: "EMAIL_SEND_FAILED",
+      message: "L'e-mail n'a pas pu être envoyé. Réessayez dans quelques instants.",
     });
+
+    // Code inconnu de l'app : message du serveur affiché tel quel.
+    mock.onPost("/user/resendVerificationCode").replyOnce(400, { code: "NOUVEAU_CODE", message: "Message serveur" });
+    await expect(result.current.onResendVerificationCode("a@b.fr")).resolves.toEqual({
+      error: true,
+      code: "NOUVEAU_CODE",
+      message: "Message serveur",
+    });
+  });
+
+  it("enregistre le nouveau jeton après un changement de mot de passe", async () => {
+    const { result } = await renderAuth();
+    await act(() => result.current.onTokenRefreshed("jwt-2"));
+    expect(await SecureStore.getItemAsync("jwt_token")).toBe("jwt-2");
+    expect(result.current.authState.token).toBe("jwt-2");
+  });
+});
+
+describe("AuthProvider - session expirée", () => {
+  it("déconnecte quand une requête authentifiée est refusée (TOKEN_INVALID)", async () => {
+    mock.onPost("/user/login").reply(200, { userInfo: { _id: "u1", jwt: "jwt-1" } });
+    mock.onGet("/identification/get-all").reply(401, { code: "TOKEN_INVALID", message: "expiré" });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.onLogin("a@b.fr", "pwd");
+    });
+    expect(result.current.authState.authenticated).toBe(true);
+
+    await act(async () => {
+      await axiosAPI.get("/identification/get-all", { headers: { Authorization: "Bearer jwt-1" } }).catch(() => undefined);
+    });
+
+    await waitFor(() => expect(result.current.authState.authenticated).toBe(false));
+    expect(await SecureStore.getItemAsync("jwt_token")).toBeNull();
+    expect(Toast.show).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "error", text2: "Votre session a expiré. Reconnectez-vous." })
+    );
+  });
+
+  it("ignore un 401 sans jeton (ex. mauvais mot de passe à la connexion)", async () => {
+    mock.onPost("/user/login").reply(200, { userInfo: { _id: "u1", jwt: "jwt-1" } });
+    mock.onPost("/user/other").reply(401, { code: "TOKEN_INVALID" });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.onLogin("a@b.fr", "pwd");
+    });
+    await act(async () => {
+      await axiosAPI.post("/user/other", {}).catch(() => undefined);
+    });
+    expect(result.current.authState.authenticated).toBe(true);
   });
 });

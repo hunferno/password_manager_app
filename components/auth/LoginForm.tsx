@@ -47,7 +47,7 @@ const LoginForm = ({ navigation, loginStep, setLoginStep }: LoginFormProps) => {
     if (!email.trim()) return;
     navigation.navigate("VerificationCode", {
       email: email.trim(),
-      destination: "forgotPassword",
+      destination: "login",
     });
   };
 

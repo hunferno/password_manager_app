@@ -16,12 +16,17 @@ import { isApiError } from "./isApiError";
 type ForgotPasswordFormProps = {
   navigation: NativeStackNavigationProp<AuthStackParamList>;
   email: string | undefined;
+  code: string | undefined;
   setForgetPswStep: React.Dispatch<React.SetStateAction<number>>;
   setForgotPasswordMsgSuccess: React.Dispatch<React.SetStateAction<string>>;
 };
 
+const OTP_ERRORS = new Set(["OTP_INVALID", "OTP_EXPIRED", "OTP_TOO_MANY_ATTEMPTS"]);
+
 const ForgotPasswordForm = ({
+  navigation,
   email,
+  code,
   setForgetPswStep,
   setForgotPasswordMsgSuccess,
 }: ForgotPasswordFormProps) => {
@@ -30,6 +35,8 @@ const ForgotPasswordForm = ({
   const { t } = useTranslation("auth");
 
   const [forgotPasswordMsgErr, setForgotPasswordMsgErr] = useState("");
+  // Code refusé par l'API : on propose d'en saisir (ou d'en demander) un autre.
+  const [codeRejected, setCodeRejected] = useState(false);
 
   return (
     <Formik
@@ -38,12 +45,13 @@ const ForgotPasswordForm = ({
       enableReinitialize
       onSubmit={async (values) => {
         const { password } = values;
-        if (!email) return;
+        if (!email || !code) return;
 
-        const result = await onResetPassword!(email, password);
+        const result = await onResetPassword(email, code, password);
 
         if (isApiError(result)) {
           setForgotPasswordMsgErr(result.message);
+          setCodeRejected(!!result.code && OTP_ERRORS.has(result.code));
           return;
         }
 
@@ -55,13 +63,24 @@ const ForgotPasswordForm = ({
       {({ handleChange, handleSubmit, values, errors, isSubmitting }) => (
         <AuthForm
           actions={
-            <Button
-              title={t("forgotPassword.reset")}
-              size="lg"
-              fullWidth
-              loading={isSubmitting}
-              onPress={() => handleSubmit()}
-            />
+            <>
+              <Button
+                title={t("forgotPassword.reset")}
+                size="lg"
+                fullWidth
+                loading={isSubmitting}
+                onPress={() => handleSubmit()}
+              />
+              {codeRejected && email ? (
+                <Button
+                  title={t("forgotPassword.enterNewCode")}
+                  variant="ghost"
+                  onPress={() =>
+                    navigation.replace("VerificationCode", { email, destination: "forgotPassword" })
+                  }
+                />
+              ) : null}
+            </>
           }
         >
           <AuthBanner message={forgotPasswordMsgErr} />

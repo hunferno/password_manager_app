@@ -20,7 +20,7 @@ type VerificationCodeScreenProps = NativeStackScreenProps<AuthStackParamList, "V
 
 const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenProps) => {
   const { email, destination } = route.params;
-  const { onResendVerificationCode, onVerificationCode } = useContext(AuthContext);
+  const { onResendVerificationCode, onVerificationCode, onForgotPassword } = useContext(AuthContext);
   const { colors, radius, spacing, typography } = useTheme();
   const { t } = useTranslation("auth");
 
@@ -35,6 +35,12 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
 
   const sendVerification = async () => {
     setOtpErrMessage("");
+    // Mot de passe oublié : le code est vérifié par l'API au moment du changement
+    // de mot de passe ; on le transmet simplement à l'étape suivante.
+    if (destination === "forgotPassword") {
+      navigation.replace("ForgotPassword", { from: "verificationCode", email, code });
+      return;
+    }
     setSubmitting(true);
     const verificationResponse = await onVerificationCode!(email, code);
     setSubmitting(false);
@@ -52,17 +58,13 @@ const VerificationCodeScreen = ({ route, navigation }: VerificationCodeScreenPro
         t("verification.registeredToast.message")
       );
       navigation.navigate("Login", { justVerified: true }, { pop: true });
-    } else if (destination === "forgotPassword") {
-      navigation.replace("ForgotPassword", {
-        from: "verificationCode",
-        email,
-      });
     }
   };
 
   const resendVerificationCode = async () => {
     setResending(true);
-    const resendResponse = await onResendVerificationCode!(email);
+    const resendResponse =
+      destination === "forgotPassword" ? await onForgotPassword(email) : await onResendVerificationCode!(email);
     setResending(false);
 
     if (isApiError(resendResponse)) {
