@@ -5,6 +5,7 @@
  */
 const errors = {
   network: "Une erreur réseau est survenue",
+  timeout: "Le serveur met trop de temps à répondre. Vérifiez votre connexion et réessayez.",
   authMissing: "Clé d'authentification non trouvée.",
   notImplemented: "Fonction non implémentée.",
   sessionExpired: {
