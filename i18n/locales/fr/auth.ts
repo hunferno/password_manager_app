@@ -106,6 +106,7 @@ const auth = {
     sendCode: "Envoyer le code",
     reset: "Réinitialiser le mot de passe",
     successFallback: "Mot de passe mis à jour.",
+    enterNewCode: "Saisir un nouveau code",
   },
 } as const;
 

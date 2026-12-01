@@ -13,7 +13,7 @@ export type AuthStackParamList = {
     email: string;
     destination: "login" | "forgotPassword";
   };
-  ForgotPassword: { email?: string; from?: "verificationCode" };
+  ForgotPassword: { email?: string; code?: string; from?: "verificationCode" };
 };
 
 const Auth = createNativeStackNavigator<AuthStackParamList>();

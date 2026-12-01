@@ -1,4 +1,5 @@
-import { createContext, ReactNode, useEffect, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { AuthContext } from "./authContext";
 import * as SecureStore from "expo-secure-store";
 import i18n from "../i18n";
 import {
@@ -73,6 +74,7 @@ export const AppContext = createContext<AppContextValue>({
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [userEmail, setUserEmail] = useState<string>("");
+  const { onTokenRefreshed } = useContext(AuthContext);
 
   useEffect(() => {
     const getUserEmail = async () => {
@@ -203,6 +205,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         { oldPassword, newPassword },
         token
       );
+      // L'API révoque les anciennes sessions et renvoie un nouveau jeton pour celle-ci.
+      const refreshed = (result as { jwt?: unknown } | undefined)?.jwt;
+      if (typeof refreshed === "string") await onTokenRefreshed(refreshed);
       return result;
     } catch (error) {
       return buildApiError(error);

@@ -1,5 +1,7 @@
 import MockAdapter from "axios-mock-adapter";
 import {
+  API_TIMEOUT_MS,
+  ApiRequestError,
   axiosAPI,
   axiosDeleteAPI,
   axiosGetAPI,
@@ -42,13 +44,33 @@ describe("ApiRequestLayout", () => {
     await expect(axiosPostAPI("/login", {})).rejects.toThrow("Mot de passe incorrect");
   });
 
+  it("traduit le code d'erreur et indique les essais restants", async () => {
+    mock.onPost("/user/register/verification").reply(400, { code: "OTP_INVALID", message: "Code faux", attemptsRemaining: 2 });
+    const error = (await axiosPostAPI("/user/register/verification", {}).catch((e: unknown) => e)) as ApiRequestError;
+    expect(error).toBeInstanceOf(ApiRequestError);
+    expect(error).toMatchObject({ code: "OTP_INVALID", status: 400, attemptsRemaining: 2 });
+    expect(error.message).toBe("Code incorrect. 2 essais restants");
+  });
+
   it("se rabat sur le message d'axios quand l'API ne renvoie pas de message", async () => {
     mock.onGet("/boom").reply(500);
     await expect(axiosGetAPI("/boom")).rejects.toThrow(/500/);
   });
 
-  it("gère les erreurs réseau", async () => {
+  it("traduit les erreurs réseau et les délais dépassés", async () => {
     mock.onDelete("/x").networkError();
-    await expect(axiosDeleteAPI("/x")).rejects.toThrow("Network Error");
+    // (axios-mock-adapter ne renseigne pas error.code pour une erreur réseau simulée)
+    await expect(axiosDeleteAPI("/x")).rejects.toThrow("Une erreur réseau est survenue");
+
+    mock.onGet("/lent").timeout();
+    await expect(axiosGetAPI("/lent")).rejects.toMatchObject({
+      message: "Le serveur met trop de temps à répondre. Vérifiez votre connexion et réessayez.",
+      code: "ECONNABORTED",
+    });
+  });
+
+  it("abandonne une requête au bout de 15 s", () => {
+    expect(axiosAPI.defaults.timeout).toBe(API_TIMEOUT_MS);
+    expect(API_TIMEOUT_MS).toBe(15_000);
   });
 });

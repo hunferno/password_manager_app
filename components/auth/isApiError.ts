@@ -1,5 +1,5 @@
 /** Réponse d'erreur renvoyée par les méthodes de l'AuthContext. */
-export type ApiError = { error: true; message: string };
+export type ApiError = { error: true; message: string; code?: string };
 
 export function isApiError(value: unknown): value is ApiError {
   return (

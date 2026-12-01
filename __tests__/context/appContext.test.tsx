@@ -4,7 +4,10 @@ import MockAdapter from "axios-mock-adapter";
 import * as SecureStore from "expo-secure-store";
 import { useContext } from "react";
 import { axiosAPI } from "../../config/ApiRequestLayout";
+import type { ReactNode } from "react";
 import { AppContext, AppProvider } from "../../context/appContext";
+import { AuthContext } from "../../context/authContext";
+import { createAuthValue } from "../test-utils/auth";
 import type { IdentificationType } from "../../types/identificationType";
 import type { SecureTextType } from "../../types/secureTextType";
 
@@ -113,6 +116,22 @@ describe("AppProvider avec session", () => {
 
     await expect(result.current.onSearchItems("a/b?c#d")).resolves.toEqual([identification]);
     await expect(result.current.onSearchSecureText("wifi maison")).resolves.toEqual([note]);
+  });
+
+  it("enregistre le nouveau jeton renvoyé après un changement de mot de passe", async () => {
+    mock.onPatch("/user/update/u1").reply(withAuth({ message: "ok", jwt: "jwt-nouveau" }));
+    const auth = createAuthValue();
+    const { result } = await renderHook(() => useContext(AppContext), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <AuthContext.Provider value={auth}>
+          <AppProvider>{children}</AppProvider>
+        </AuthContext.Provider>
+      ),
+    });
+
+    await result.current.onUpdateUser({ oldPassword: "old", newPassword: "new" });
+
+    expect(auth.onTokenRefreshed).toHaveBeenCalledWith("jwt-nouveau");
   });
 
   it("met à jour le mot de passe de l'utilisateur courant", async () => {
