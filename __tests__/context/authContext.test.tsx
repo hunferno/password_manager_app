@@ -97,13 +97,13 @@ describe("AuthProvider - connexion", () => {
     });
   });
 
-  it("renvoie une erreur générique pour les autres échecs", async () => {
+  it("renvoie un message réseau traduit quand le serveur est injoignable", async () => {
     mock.onPost("/user/login").networkError();
     const { result } = await renderAuth();
 
-    await expect(result.current.onLogin("a@b.fr", "pwd")).resolves.toEqual({
+    await expect(result.current.onLogin("a@b.fr", "pwd")).resolves.toMatchObject({
       error: true,
-      message: "Network Error",
+      message: "Une erreur réseau est survenue",
     });
   });
 });

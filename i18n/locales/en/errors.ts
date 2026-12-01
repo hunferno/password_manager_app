@@ -3,6 +3,7 @@ import type fr from "../fr/errors";
 
 const errors: TranslationShape<typeof fr> = {
   network: "A network error occurred",
+  timeout: "The server is taking too long to respond. Check your connection and try again.",
   authMissing: "Authentication key not found.",
   notImplemented: "Feature not implemented.",
   sessionExpired: {

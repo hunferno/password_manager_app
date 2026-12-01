@@ -14,8 +14,12 @@ if (!BASE_URL) {
   );
 }
 
+/** Au-delà, la requête échoue (« timeout of 15000ms exceeded ») au lieu de rester bloquée. */
+export const API_TIMEOUT_MS = 15_000;
+
 export const axiosAPI = axios.create({
   baseURL: BASE_URL,
+  timeout: API_TIMEOUT_MS,
 });
 
 const buildAuthHeaders = (token?: string): AxiosRequestConfig["headers"] =>
@@ -33,8 +37,12 @@ export class ApiRequestError extends Error {
   readonly status?: number;
   readonly attemptsRemaining?: number;
 
-  constructor(message: string, options: { code?: string; status?: number; attemptsRemaining?: number } = {}) {
-    super(message);
+  constructor(
+    message: string,
+    options: { code?: string; status?: number; attemptsRemaining?: number; cause?: unknown } = {}
+  ) {
+    // `cause` garde l'erreur d'origine (ex. erreur réseau axios) pour le diagnostic.
+    super(message, { cause: options.cause });
     this.name = "ApiRequestError";
     this.code = options.code;
     this.status = options.status;
@@ -60,11 +68,17 @@ export const normalizeError = (error: unknown): ApiRequestError => {
   if (isAxiosError(error)) {
     const axiosError = error as AxiosError<ApiErrorBody>;
     const body = axiosError.response?.data;
+    // Pas de réponse du serveur : message traduit plutôt que « Network Error » brut.
+    if (!axiosError.response) {
+      const key = axiosError.code === "ECONNABORTED" ? "errors:timeout" : "errors:network";
+      return new ApiRequestError(i18n.t(key), { code: axiosError.code, cause: error });
+    }
     const fallback = axiosError.response?.statusText || axiosError.message;
     return new ApiRequestError(messageFor(body, fallback), {
       code: body?.code,
       status: axiosError.response?.status,
       attemptsRemaining: body?.attemptsRemaining,
+      cause: error,
     });
   }
 

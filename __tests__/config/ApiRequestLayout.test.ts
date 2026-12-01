@@ -1,5 +1,6 @@
 import MockAdapter from "axios-mock-adapter";
 import {
+  API_TIMEOUT_MS,
   ApiRequestError,
   axiosAPI,
   axiosDeleteAPI,
@@ -56,8 +57,20 @@ describe("ApiRequestLayout", () => {
     await expect(axiosGetAPI("/boom")).rejects.toThrow(/500/);
   });
 
-  it("gère les erreurs réseau", async () => {
+  it("traduit les erreurs réseau et les délais dépassés", async () => {
     mock.onDelete("/x").networkError();
-    await expect(axiosDeleteAPI("/x")).rejects.toThrow("Network Error");
+    // (axios-mock-adapter ne renseigne pas error.code pour une erreur réseau simulée)
+    await expect(axiosDeleteAPI("/x")).rejects.toThrow("Une erreur réseau est survenue");
+
+    mock.onGet("/lent").timeout();
+    await expect(axiosGetAPI("/lent")).rejects.toMatchObject({
+      message: "Le serveur met trop de temps à répondre. Vérifiez votre connexion et réessayez.",
+      code: "ECONNABORTED",
+    });
+  });
+
+  it("abandonne une requête au bout de 15 s", () => {
+    expect(axiosAPI.defaults.timeout).toBe(API_TIMEOUT_MS);
+    expect(API_TIMEOUT_MS).toBe(15_000);
   });
 });
